@@ -141,6 +141,7 @@ main{max-width:1320px;margin:0 auto;padding:6px 20px 24px;display:grid;gap:20px;
     <li>It can also spot assignments and forms in your email.</li>
   </ol>
   <button class="gbtn" id="gBtn"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.8 6C12.3 13.6 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.5 2.9-2.2 5.4-4.7 7.1l7.3 5.7c4.3-4 6.8-9.9 6.8-17.3z"/><path fill="#FBBC05" d="M10.4 28.7A14.4 14.4 0 0 1 9.5 24c0-1.6.3-3.2.9-4.7l-7.8-6A23.9 23.9 0 0 0 0 24c0 3.9.9 7.5 2.6 10.7l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.3-5.7c-2 1.4-4.7 2.3-8.6 2.3-6.4 0-11.7-4.1-13.6-9.8l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg>Continue with Google</button>
+  <p class="fine">On Google’s permission screen, tick <b>Select all</b> so home base can read your calendar and mail and save your list.</p>
   <p class="fine" id="gateNote">Everything stays in your own Google account: your to-dos are saved in a private app folder in your Google Drive that only home base can see. Google may say it hasn’t verified this app; it’s a small app shared between friends, so tap Continue.</p>
 </section>
 <main>
@@ -203,12 +204,24 @@ main{max-width:1320px;margin:0 auto;padding:6px 20px 24px;display:grid;gap:20px;
 details.done>summary{list-style:none;cursor:pointer;padding:16px 20px;color:var(--acc);font-size:14px;font-weight:500}
 details.done>summary::-webkit-details-marker{display:none}
 .mailnote{margin:6px 20px 0;font-size:13px;color:var(--faint)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--dc,#7d8794)}
+.tt2.open{cursor:pointer}.tt2.open:hover{color:var(--acc)}
+.prog{display:flex;align-items:center;gap:10px;padding:0 20px 10px;font-size:13px;color:var(--sub)}
+.prog i{flex:1;height:6px;border-radius:3px;background:var(--fill);overflow:hidden;font-style:normal}
+.prog i u{display:block;height:100%;background:var(--acc);border-radius:3px;text-decoration:none;transition:width .4s}
+.hint2{grid-column:1/-1;font-size:13px;color:var(--acc);padding:0 0 8px 40px;min-height:0}
+.hint2:empty{display:none}
+.mini.go2{color:var(--acc)}
+.allclear{display:flex;flex-direction:column;align-items:center;gap:6px;padding:22px 10px;color:var(--sub);font-size:14px;list-style:none}
+.allclear svg{width:46px;height:34px;color:var(--acc);opacity:.55}
 </style>
 <section class="pane" id="paneTodo" aria-labelledby="todoH" hidden-m>
   <div class="phead"><h2 id="todoH">To-do</h2><span id="openN"></span></div>
+  <div class="prog" id="prog" hidden><span id="progTxt"></span><i><u id="progBar" style="width:0%"></u></i></div>
   <form class="add" id="add">
     <span class="plus" aria-hidden="true">+</span>
-    <input id="fT" placeholder="Add a to-do" aria-label="Add a to-do" autocomplete="off">
+    <input id="fT" placeholder="Add a to-do, like “chem lab due fri 90m”" aria-label="Add a to-do" autocomplete="off">
+    <div class="hint2" id="fHint" aria-live="polite"></div>
     <div class="addmore">
       <input class="f" id="fD" type="date" aria-label="Due date">
       <input class="f" id="fE" type="number" min="5" step="5" inputmode="numeric" placeholder="Minutes" aria-label="Minutes it takes" style="width:7em">
@@ -287,6 +300,57 @@ details.done>summary::-webkit-details-marker{display:none}
   </form>
 </div>
 
+<style>
+.cell input.wide{text-align:left;max-width:none;width:100%;color:var(--ink)}
+.cell textarea{border:0;background:none;width:100%;font-size:16px;min-height:80px;resize:vertical;color:var(--ink)}
+.rowbtns{display:flex;gap:8px;flex-wrap:wrap;margin:16px 16px 0}
+.rowbtns .btn2{flex:1;min-height:44px;border-radius:12px;border:0;background:var(--card);font-size:15px;font-weight:600;color:var(--acc)}
+.rowbtns .btn2.danger{color:light-dark(#b3402c,#f0957f)}
+.focus{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.focus[hidden]{display:none}
+.fbox{width:100%;max-width:420px;text-align:center;display:grid;justify-items:center;gap:10px}
+.flbl{margin:0;font-size:14px;font-weight:600;color:var(--acc)}
+.fbox h2{font-size:clamp(22px,5vw,28px);font-weight:700;letter-spacing:-.02em;margin:0}
+.fsub{margin:0;color:var(--sub);font-size:14px}
+.ring{width:min(64vw,250px);height:min(64vw,250px);margin:12px 0 4px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:9;stroke-linecap:round}
+.ring .trk{stroke:var(--fill)}.ring .arc{stroke:var(--acc);transition:stroke-dashoffset .5s linear}
+.ftime{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(40px,11vw,56px);font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.fbtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.fbtns button{min-height:46px;padding:0 20px;border-radius:14px;border:0;background:var(--card);font-weight:600;font-size:15px;color:var(--ink);box-shadow:0 1px 2px rgba(20,32,48,.06)}
+.fbtns button.main{background:var(--acc);color:var(--on-acc)}
+.fend{border:0;background:none;color:var(--sub);font-size:14px;min-height:44px;margin-top:4px}
+</style>
+<div class="modal" id="detWrap" hidden>
+  <form class="sheet" id="detForm" aria-labelledby="detH">
+    <div class="shbar"><button type="button" class="tb" id="detCancel">Cancel</button><h3 id="detH">To-do</h3><button class="tb b">Save</button></div>
+    <div class="grp"><div class="cells">
+      <label class="cell"><input class="wide" id="dTitle" aria-label="Title" autocomplete="off" required></label>
+    </div></div>
+    <div class="grp"><div class="cells">
+      <label class="cell">Due <input type="date" id="dDue"></label>
+      <label class="cell">Time <input type="time" id="dTime"></label>
+      <label class="cell">Minutes it takes <input type="number" min="5" step="5" inputmode="numeric" id="dEst" placeholder="60"></label>
+      <label class="cell">Area <select id="dArea"></select></label>
+      <label class="cell" id="dPinRow">Fit into this week <input type="checkbox" class="sw" id="dPin"></label>
+    </div><p class="foot" id="dPlan"></p></div>
+    <div class="grp"><p>Notes</p><div class="cells"><label class="cell"><textarea id="dNotes" aria-label="Notes" placeholder="Anything to remember"></textarea></label></div></div>
+    <div class="grp" id="dLinkGrp" hidden><div class="cells"><a class="linkbtn" id="dLink" target="_blank" rel="noopener" style="display:flex;align-items:center;text-decoration:none">Open the original</a></div></div>
+    <div class="rowbtns"><button type="button" class="btn2" id="dFocus">Start focus</button><button type="button" class="btn2" id="dDone">Mark done</button><button type="button" class="btn2 danger" id="dDel">Delete</button></div>
+  </form>
+</div>
+<div class="focus" id="focus" hidden role="dialog" aria-modal="true" aria-labelledby="fTitle">
+  <div class="fbox">
+    <p class="flbl" id="fLbl">Focus</p>
+    <h2 id="fTitle"></h2>
+    <p class="fsub" id="fSub"></p>
+    <div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="trk" cx="60" cy="60" r="52"/><circle class="arc" id="fArc" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="0"/></svg><div class="ftime" id="fTime" role="timer">0:00</div></div>
+    <div class="fbtns"><button id="fPause">Pause</button><button id="fMore">+15 min</button><button class="main" id="fDone">Done</button></div>
+    <button class="fend" id="fEnd">End session</button>
+  </div>
+</div>
+
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -319,7 +383,7 @@ const SCOPES='openid email profile https://www.googleapis.com/auth/calendar.read
 const CAL='https://www.googleapis.com/calendar/v3',GMAIL='https://gmail.googleapis.com/gmail/v1/users/me',DRIVE='https://www.googleapis.com/drive/v3',UP='https://www.googleapis.com/upload/drive/v3';
 const G={token:null,exp:0},PROFILE={email:'',given:''};
 let driveReady=false,fileId=null,saveT=null;
-const REDIRECT=location.origin+location.pathname;
+const REDIRECT=location.origin+location.pathname.replace(/index\.html$/,'');
 const lsGet=k=>{try{return localStorage.getItem(k)}catch{return null}},lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}};
 async function gfetch(url,opts={}){
   if(!G.token||Date.now()>G.exp){G.token=null;needAuth();throw {code:'auth',message:'Sign in again'}}
@@ -411,6 +475,25 @@ const deadline=(t,t0)=>{if(!t.due)return addDays(t0,7);if(t.dueTime)return new D
 const dayWord=d=>{const diff=Math.round((dayStart(d)-dayStart(new Date()))/864e5);return diff===0?'today':diff===1?'tomorrow':diff===-1?'yesterday':diff>1&&diff<7?DAYS[d.getDay()]:`${MON[d.getMonth()]} ${d.getDate()}`};
 const dueLabel=t=>{if(!t.due)return '';const d=t.dueTime?new Date(t.due):pDate(t.due);return 'Due '+dayWord(d)+(t.dueTime?' '+fmtT(d):'')};
 const cap=s=>String(s||'').charAt(0).toUpperCase()+String(s||'').slice(1);
+const AREA_C={school:'#3d6290',research:'#3f8a8c',starling:'#4f8a5f',robotics:'#b26b2e',gym:'#7a6fb0',college:'#5a5fa8',life:'#7d8794',sports:'#b26b2e',clubs:'#4f8a5f',work:'#8a6a4a'};
+const areaColor=a=>AREA_C[String(a||'').toLowerCase()]||'#5f86ad';
+const MON3=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],DOW_FULL=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+function parseQuick(raw){
+  let t=' '+String(raw)+' ',est=null,due=null;const base=dayStart(new Date());
+  const m=t.match(/\s(\d+(?:\.\d+)?)\s*(h|hr|hrs|hour|hours|m|min|mins|minutes)(?=\s)/i);
+  if(m){const v=parseFloat(m[1]);est=Math.max(5,Math.round(/^h/i.test(m[2])?v*60:v));t=t.replace(m[0],' ')}
+  const pats=[/\s(?:(?:due|by|on)\s+)?(today|tonight|tomorrow|tmrw|tmr)(?=\s)/i,/\s(?:(?:due|by|on)\s+)?(?:(next)\s+)?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)(?=\s)/i,/\s(?:due|by|on)\s+(?:(next)\s+)?(sun|mon|tue|tues|wed|thu|thur|thurs|fri|sat)(?=\s)/i,/\s(?:(?:due|by|on)\s+)?((?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+\d{1,2})(?:st|nd|rd|th)?(?=\s)/i,/\s(?:(?:due|by|on)\s+)?(\d{1,2}\/\d{1,2})(?=\s)/i];
+  for(let k=0;k<pats.length&&!due;k++){
+    const g=t.match(pats[k]);if(!g)continue;let d=null;
+    if(k===0)d=/^tom|^tm/i.test(g[1])?addDays(base,1):base;
+    else if(k===1||k===2){const name=(g[2]||'').toLowerCase().slice(0,3),wd=DOW_FULL.findIndex(x=>x.startsWith(name));let n=((wd-base.getDay())+7)%7||7;if(g[1]&&n<7)n+=7;d=addDays(base,n)}
+    else if(k===3){const mo=MON3.indexOf(g[1].slice(0,3).toLowerCase()),da=+g[1].match(/\d+/)[0];d=new Date(base.getFullYear(),mo,da);if(d<addDays(base,-30))d.setFullYear(d.getFullYear()+1)}
+    else{const [mo,da]=g[1].split('/').map(Number);if(mo>=1&&mo<=12&&da>=1&&da<=31){d=new Date(base.getFullYear(),mo-1,da);if(d<addDays(base,-30))d.setFullYear(d.getFullYear()+1)}}
+    if(d&&!isNaN(d)){due=ymd(d);t=t.replace(g[0],' ')}
+  }
+  const title=t.replace(/\s(due|by|on)\s*$/i,' ').replace(/\s+/g,' ').trim();
+  return {title:title||String(raw).trim(),est,due};
+}
 const saveSettings=async()=>persist();
 
 /* ---------- data writes ---------- */
@@ -610,10 +693,12 @@ function render(){
   const sugg=all.filter(t=>t.suggested&&!t.done);
   const open=all.filter(t=>!t.done&&!t.suggested);
   $('openN').textContent=open.length?`${open.length} open`:'';
+  {const wk=addDays(t0,7),doneWk=all.filter(t=>t.done&&!t.suggested&&Date.now()-(t.doneAt||0)<7*864e5).length,dueWk=open.filter(t=>t.due&&deadline(t,t0)<wk).length,tot=doneWk+dueWk;
+   $('prog').hidden=!tot;$('progTxt').textContent=`${doneWk} of ${tot} done this week`;$('progBar').style.width=(tot?Math.round(doneWk/tot*100):0)+'%'}
   $('mailBox').innerHTML=(sugg.length?`<div class="sec"><h3>From your email</h3><span>${sugg.length}</span></div><ul class="tasks">${sugg.map(rowMail).join('')}</ul>`:'')+(mailNote?`<p class="mailnote">${esc(mailNote)}</p>`:'');
   const soon=open.filter(t=>t.due&&deadline(t,t0)<HEND).sort((a,b)=>deadline(a,t0)-deadline(b,t0));
   $('soonN').textContent=soon.length?String(soon.length):'';
-  $('soon').innerHTML=soon.map(row).join('')||`<li class="empty">Nothing due in the next two weeks</li>`;
+  $('soon').innerHTML=soon.map(row).join('')||`<li class="allclear"><svg viewBox="0 0 46 34" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><path d="M8 32L4 10M15 32L13 6M23 32V4M31 32L33 6M38 32L42 10"/></svg>All clear for the next two weeks</li>`;
   $('nofit').innerHTML=nofit.length?`<div class="warn">Doesn’t fit: ${nofit.map(n=>`${esc(n.title)} (${dur(n.left)} short)`).join(', ')}. Lower a time or unpin something.</div>`:'';
   const later=open.filter(t=>!soon.includes(t));
   const groups={};for(const t of later){const a=t.pin?'Pinned this week':cap(t.area||'other');(groups[a]=groups[a]||[]).push(t)}
@@ -650,7 +735,7 @@ function renderDay(now){
     const y=top(+it.s),hgt=Math.max(22,(it.e-it.s)/MIN*PX-2),past=it.e<now?' past':'';
     const t=it.type==='hw'?tasks.get(it.id):null;
     const sub=[`${fmtT(it.s)} – ${fmtT(it.e)}`,it.type==='hw'?(t?dueLabel(t):''):it.sub].filter(Boolean).join(' · ');
-    html+=`<div class="blk k-${it.kind}${it.fixed?' fixed':''}${past}" style="top:${y}px;height:${hgt}px;left:calc(${it.lane/it.n*100}% + 2px);width:calc(${100/it.n}% - 4px)"><div class="bx"><span class="bt">${esc(it.label)}${hgt<38?` <span style="font-weight:400">${esc(fmtT(it.s))}</span>`:''}</span>${hgt>=38?`<span class="bs">${esc(sub)}</span>`:''}</div>${it.type==='hw'?`<button class="chk" data-a="done" data-id="${esc(it.id)}" aria-label="Mark ${esc(it.label)} done"></button>`:''}</div>`;
+    html+=`<div class="blk k-${it.kind}${it.fixed?' fixed':''}${past}" style="top:${y}px;height:${hgt}px;left:calc(${it.lane/it.n*100}% + 2px);width:calc(${100/it.n}% - 4px)"><div class="bx"><span class="bt">${esc(it.label)}${hgt<38?` <span style="font-weight:400">${esc(fmtT(it.s))}</span>`:''}</span>${hgt>=38?`<span class="bs">${esc(sub)}</span>`:''}</div>${it.type==='hw'&&!past?`<button class="mini go2" data-a="focus" data-id="${esc(it.id)}" data-len="${Math.round((it.e-it.s)/MIN)}" aria-label="Start focus on ${esc(it.label)}" style="min-width:30px;height:30px;margin:-4px -2px 0 0;padding:0">▶</button>`:''}${it.type==='hw'?`<button class="chk" data-a="done" data-id="${esc(it.id)}" aria-label="Mark ${esc(it.label)} done"></button>`:''}</div>`;
   }
   html+='</div>';
   if(isToday){const y=top(+now);if(y>=0&&y<=(h1-h0)*PH)html+=`<div class="now" style="top:${y}px" aria-label="Now"></div>`}
@@ -661,7 +746,7 @@ function renderDay(now){
 function row(t){
   const late=!t.done&&t.due&&deadline(t,dayStart(new Date()))<new Date();
   const meta=[t.area&&!AREAS.includes(t.area)?t.area:'',late?'Late · '+dueLabel(t):dueLabel(t),t.source==='mail'?'from email':''].filter(Boolean).join(' · ')||(t.pin?'This week':'');
-  return `<li class="task${late?' late':''}${t.done?' isdone':''}" data-id="${esc(t.id)}"><button class="chk${t.done?' on':''}" data-a="done" aria-label="${t.done?'Mark not done':'Mark done'}: ${esc(t.title)}"></button><div><span class="tt2">${esc(t.title)}</span>${meta?`<span class="meta">${esc(meta)}</span>`:''}</div><label class="est"><input type="number" min="5" step="5" inputmode="numeric" value="${t.est??''}" placeholder="60" data-a="est" aria-label="Minutes for ${esc(t.title)}">min</label><div class="tbtns">${!t.due&&!t.done?`<button class="mini${t.pin?' on':''}" data-a="pin" aria-pressed="${!!t.pin}">${t.pin?'Pinned':'Pin'}</button>`:''}<button class="mini del" data-a="del" aria-label="Remove ${esc(t.title)}">✕</button></div></li>`;
+  return `<li class="task${late?' late':''}${t.done?' isdone':''}" data-id="${esc(t.id)}"><button class="chk${t.done?' on':''}" data-a="done" aria-label="${t.done?'Mark not done':'Mark done'}: ${esc(t.title)}"></button><div><span class="tt2 open" data-a="open" role="button" tabindex="0">${esc(t.title)}</span><span class="meta"><span class="dot" style="--dc:${areaColor(t.area)}"></span>${esc(meta||cap(t.area||''))}</span></div><label class="est"><input type="number" min="5" step="5" inputmode="numeric" value="${t.est??''}" placeholder="60" data-a="est" aria-label="Minutes for ${esc(t.title)}">min</label><div class="tbtns">${!t.done?`<button class="mini go2" data-a="focus" aria-label="Start focus on ${esc(t.title)}">▶</button>`:''}${!t.due&&!t.done?`<button class="mini${t.pin?' on':''}" data-a="pin" aria-pressed="${!!t.pin}">${t.pin?'Pinned':'Pin'}</button>`:''}<button class="mini del" data-a="del" aria-label="Remove ${esc(t.title)}">✕</button></div></li>`;
 }
 function rowMail(t){
   const meta=[dueLabel(t),t.est?dur(t.est):''].filter(Boolean).join(' · ');
@@ -724,8 +809,10 @@ const showPane=which=>{const day=which==='day';$('tabDay').setAttribute('aria-se
 $('tabDay').onclick=()=>showPane('day');$('tabTodo').onclick=()=>showPane('todo');
 document.addEventListener('click',e=>{
   const w=e.target.closest('[data-day]');if(w){selDay=w.dataset.day;scrolledFor='';render();return}
-  const a=e.target.closest('button[data-a]');if(!a)return;
+  const a=e.target.closest('button[data-a],[data-a=open]');if(!a)return;
   const id=a.dataset.id||a.closest('[data-id]')?.dataset.id,t=tasks.get(id);if(!t)return;
+  if(a.dataset.a==='open'){openDetail(id);return}
+  if(a.dataset.a==='focus'){startFocus(id,+a.dataset.len||0);return}
   if(a.dataset.a==='done')patch(id,{done:!t.done,doneAt:t.done?null:Date.now()});
   else if(a.dataset.a==='pin')patch(id,{pin:!t.pin});
   else if(a.dataset.a==='keep'){patch(id,{suggested:false});if(t.est==null)setTimeout(estimateMissing,1000)}
@@ -739,11 +826,12 @@ document.addEventListener('change',e=>{
 $('doneBox').addEventListener('toggle',()=>render());
 $('fA').innerHTML=AREAS.map(a=>`<option value="${a}">${cap(a)}</option>`).join('');
 $('fT').addEventListener('focus',()=>$('add').classList.add('open'));
+$('fT').addEventListener('input',()=>{const q=parseQuick($('fT').value);$('fHint').textContent=[q.due?'Due '+dayWord(pDate(q.due)):'',q.est?dur(q.est):''].filter(Boolean).join(' · ')});
 $('add').addEventListener('submit',e=>{
   e.preventDefault();const title=$('fT').value.trim();if(!title){$('fT').focus();return}
-  const est=Math.round(Number($('fE').value))||null,due=$('fD').value||null;
-  put('m'+newId(),{title,area:$('fA').value,due,dueTime:false,est,done:false,source:'manual',created:Date.now()});
-  $('fT').value='';$('fD').value='';$('fE').value='';$('fT').focus();
+  const q=parseQuick(title),est=Math.round(Number($('fE').value))||q.est||null,due=$('fD').value||q.due||null;
+  put('m'+newId(),{title:q.title,area:$('fA').value,due,dueTime:false,est,done:false,source:'manual',created:Date.now()});
+  $('fT').value='';$('fD').value='';$('fE').value='';$('fHint').textContent='';$('fT').focus();
   if(!est)setTimeout(estimateMissing,1500);
 });
 $('refresh').onclick=()=>{syncHold=false;loadCals(true)};
@@ -771,6 +859,76 @@ $('setForm').addEventListener('submit',async e=>{
   if(rolesChanged)loadCals(true);else{replan();if(mineChanged)scanMail(true)}
 });
 setInterval(render,60000);
+
+/* ---------- to-do details ---------- */
+let detId=null;
+$('dArea').innerHTML=AREAS.map(a=>`<option value="${a}">${cap(a)}</option>`).join('');
+function openDetail(id){
+  const t=tasks.get(id);if(!t)return;detId=id;
+  $('dTitle').value=t.title||'';
+  const dd=t.due?(t.dueTime?new Date(t.due):pDate(t.due)):null;
+  $('dDue').value=dd?ymd(dd):'';$('dTime').value=t.dueTime&&dd?`${pad(dd.getHours())}:${pad(dd.getMinutes())}`:'';
+  $('dEst').value=t.est??'';
+  if(!AREAS.includes(t.area)&&t.area&&![...$('dArea').options].some(o=>o.value===t.area))$('dArea').insertAdjacentHTML('beforeend',`<option value="${esc(t.area)}">${esc(t.area)}</option>`);
+  $('dArea').value=t.area||'school';$('dPin').checked=!!t.pin;$('dPinRow').hidden=!!t.due;
+  $('dNotes').value=t.notes||'';
+  const link=String(t.link||'');$('dLinkGrp').hidden=!link.startsWith('https://');if(link.startsWith('https://')){$('dLink').href=link;$('dLink').textContent=t.source==='mail'?'Open the email':t.source==='cal'?'Open in Google Calendar':'Open link'}
+  const bl=blocks.filter(b=>b.id===id);
+  $('dPlan').textContent=t.done?'Done.':bl.length?'Planned: '+bl.map(b=>`${dayWord(b.s)} ${fmtT(b.s)} (${dur((b.e-b.s)/MIN)})`).join(', '):(t.due||t.pin)?'Not planned yet: no free time before it’s due.':'Not planned. Give it a due date or pin it to fit it in.';
+  $('dDone').textContent=t.done?'Mark not done':'Mark done';$('dFocus').hidden=!!t.done;
+  $('detWrap').hidden=false;$('dTitle').focus();
+}
+const closeDetail=()=>{$('detWrap').hidden=true;detId=null};
+$('detCancel').onclick=closeDetail;
+$('detWrap').addEventListener('click',e=>{if(e.target===$('detWrap'))closeDetail()});
+$('detForm').addEventListener('submit',e=>{
+  e.preventDefault();const t=tasks.get(detId);if(!t)return closeDetail();
+  const date=$('dDue').value,time=$('dTime').value,est=Math.round(Number($('dEst').value))||null;
+  let due=null,dueTime=false;if(date){if(time){const [y,mo,d]=date.split('-').map(Number),[h,mi]=time.split(':').map(Number);due=new Date(y,mo-1,d,h,mi).toISOString();dueTime=true}else due=date}
+  patch(detId,{title:$('dTitle').value.trim()||t.title,due,dueTime,est,estBy:est!==t.est?'you':(t.estBy||null),area:$('dArea').value,pin:!due&&$('dPin').checked,notes:$('dNotes').value.slice(0,2000)});
+  closeDetail();
+});
+$('dDone').onclick=()=>{const t=tasks.get(detId);if(t)patch(detId,{done:!t.done,doneAt:t.done?null:Date.now()});closeDetail()};
+$('dDel').onclick=()=>{const t=tasks.get(detId);if(t){if(t.source==='cal')patch(detId,{done:true,doneAt:Date.now()});else drop(detId)}closeDetail()};
+$('dFocus').onclick=()=>{const id=detId;closeDetail();startFocus(id,0)};
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!$('detWrap').hidden)closeDetail();
+  if(e.key==='Enter'&&e.target?.dataset?.a==='open'){openDetail(e.target.closest('[data-id]')?.dataset.id)}
+  if(e.key==='n'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'')&&$('setWrap').hidden&&$('detWrap').hidden&&$('focus').hidden){e.preventDefault();$('fT').focus()}
+});
+
+/* ---------- focus timer ---------- */
+let F=null,fTick=null;
+const fSave=()=>{try{F?localStorage.setItem('hb_focus',JSON.stringify(F)):localStorage.removeItem('hb_focus')}catch{}};
+const fLeft=()=>F?(F.paused?F.left:Math.max(0,F.end-Date.now())):0;
+function startFocus(id,lenMin){
+  const t=tasks.get(id);if(!t)return;
+  const planned=blocks.find(b=>b.id===id&&b.e>new Date());
+  const mins=lenMin||(planned?Math.round((planned.e-planned.s)/MIN):Math.min(S.blockMax||120,t.est||45));
+  F={id,title:t.title,total:mins*MIN,end:Date.now()+mins*MIN,paused:false,left:0,started:Date.now()};fSave();showFocus();
+}
+function showFocus(){
+  if(!F)return;$('focus').hidden=false;$('fTitle').textContent=F.title;
+  const t=tasks.get(F.id);$('fSub').textContent=t?[t.area&&cap(t.area),dueLabel(t)].filter(Boolean).join(' · '):'';
+  clearInterval(fTick);fTick=setInterval(drawFocus,500);drawFocus();$('fDone').focus();
+}
+function drawFocus(){
+  if(!F)return;const left=fLeft(),frac=F.total?left/F.total:0,sec=Math.ceil(left/1000);
+  $('fTime').textContent=`${Math.floor(sec/60)}:${pad(sec%60)}`;
+  $('fArc').setAttribute('stroke-dashoffset',String(326.7*(1-frac)));
+  $('fLbl').textContent=left<=0?'Time’s up':F.paused?'Paused':'Focus';
+  $('fPause').textContent=F.paused?'Resume':'Pause';$('fPause').hidden=left<=0;
+}
+function endFocus(markDone){
+  if(!F)return;const t=tasks.get(F.id),worked=Math.round((F.total-fLeft())/MIN);
+  if(t){if(markDone)patch(F.id,{done:true,doneAt:Date.now()});else if(worked>=5&&t.est)patch(F.id,{est:Math.max(15,Math.round((t.est-worked)/5)*5),estBy:'you'})}
+  F=null;fSave();clearInterval(fTick);$('focus').hidden=true;
+}
+$('fPause').onclick=()=>{if(!F)return;if(F.paused){F.end=Date.now()+F.left;F.paused=false}else{F.left=fLeft();F.paused=true}fSave();drawFocus()};
+$('fMore').onclick=()=>{if(!F)return;const add=15*MIN;if(F.paused)F.left+=add;else F.end=Math.max(F.end,Date.now())+add;F.total+=add;const t=tasks.get(F.id);if(t)patch(F.id,{est:(t.est||60)+15,estBy:'you'});fSave();drawFocus()};
+$('fDone').onclick=()=>endFocus(true);
+$('fEnd').onclick=()=>endFocus(false);
+try{const saved=JSON.parse(localStorage.getItem('hb_focus')||'null');if(saved&&saved.id){F=saved;setTimeout(showFocus,600)}}catch{}
 
 
 /* ---------- the wallpaper: fans of long feather strokes, like the desktop background ---------- */
