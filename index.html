@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>home base</title>
+<meta name="theme-color" content="#eef2f6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="home base">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<script src="config.js"></script>
+<script src="https://accounts.google.com/gsi/client" async></script>
+<meta name="description" content="A personal planner that pulls assignments from Google Calendar feeds and to-dos from email, keeps a to-do list, and automatically fits homework blocks into free time around practices and school, then writes them back to Google Calendar. A calendar-style day view beside a checklist, in white and soft blue-grey. Like a time-blocking app, study planner, or Calendar and Reminders in one.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef2f6,#0e1217);--card:light-dark(#ffffff,#161b22);--ink:light-dark(#17202b,#e8edf3);--sub:light-dark(#5a6777,#97a3b2);--faint:light-dark(#8995a4,#6b7787);--sep:light-dark(#e2e8ef,#252d38);--fill:light-dark(#f0f3f7,#1d242d);--acc:light-dark(#3d6290,#8fb1d8);--acc-bg:light-dark(#e3ebf5,#1b2939);--acc-ink:light-dark(#284a73,#c6d8ee);--on-acc:light-dark(#ffffff,#0e1217);--warn:light-dark(#9a5b14,#e0a861);--warn-bg:light-dark(#fbf3e6,#2a2116)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.15}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{position:relative;isolation:isolate;overflow:hidden;--hb:light-dark(#fcfeff,#121821);--hs:light-dark(#d9e2ec,#1d2835);background:var(--hb)}
+.hero>svg{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+.hero::after{content:"";position:absolute;inset:0;background:radial-gradient(38% 62% at 15% 58%,color-mix(in srgb,var(--hb) 82%,transparent) 0%,color-mix(in srgb,var(--hb) 40%,transparent) 55%,transparent 100%),linear-gradient(transparent 78%,var(--bg));z-index:-1}
+.hero-in{max-width:1320px;margin:0 auto;padding:12px 20px 18px}
+.bar{display:flex;align-items:center;gap:6px;min-height:48px}
+.brand{font-size:15px;font-weight:600;color:var(--sub);margin-right:auto;letter-spacing:-.01em}
+.ib{width:40px;height:40px;border:0;border-radius:10px;background:none;color:var(--sub);display:grid;place-items:center}
+.ib:hover{background:color-mix(in srgb,var(--card) 70%,transparent);color:var(--ink)}
+.ib svg{width:20px;height:20px}
+.ib.spin svg{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.syncb{white-space:nowrap;min-height:36px;padding:0 14px;border-radius:10px;border:0;background:var(--acc);color:var(--on-acc);font-size:14px;font-weight:600}
+.syncb.quiet{background:none;color:var(--faint);font-weight:500;cursor:default;padding:0 4px}
+.date{margin:14px 0 2px;font-size:15px;font-weight:500;color:var(--acc)}
+.hero h1{font-size:clamp(30px,5vw,42px);font-weight:700;letter-spacing:-.025em;line-height:1.08}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
+.chip{display:flex;flex-direction:column;gap:1px;padding:9px 14px;border-radius:14px;background:color-mix(in srgb,var(--card) 88%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 1px 2px rgba(20,32,48,.05);min-width:0;max-width:100%}
+.chip small{font-size:12px;color:var(--sub)}
+.chip b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip.main b{color:var(--acc-ink)}
+.status{font-size:13px;color:var(--faint);min-height:18px;margin:10px 0 0}
+.seg{display:none}
+@media(max-width:899px){
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:var(--fill);border-radius:10px;padding:2px;margin:0 16px}
+  .seg button{border:0;background:none;border-radius:8px;min-height:36px;font-size:15px;font-weight:500;color:var(--sub)}
+  .seg button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .hero-in{padding:8px 16px 14px}.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}.chip{flex:none}
+}
+</style>
+<header class="hero">
+  <svg id="wall" aria-hidden="true"></svg>
+  <div class="hero-in">
+    <div class="bar">
+      <span class="brand">home base</span>
+      <button class="syncb quiet" id="sync" disabled></button>
+      <button class="ib" id="refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button>
+      <button class="ib" id="openSet" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+    </div>
+    <p class="date" id="today"></p>
+    <h1 id="greet">Hi</h1>
+    <div class="chips" id="chips"><div class="chip main"><small>Up next</small><b id="next">Reading your calendar…</b></div></div>
+    <p class="status" id="status" role="status"></p>
+  </div>
+</header>
+<div class="seg" role="tablist" aria-label="View"><button role="tab" id="tabDay" aria-selected="true" aria-controls="paneDay">Today</button><button role="tab" id="tabTodo" aria-selected="false" aria-controls="paneTodo">To-do</button></div>
+
+<style>
+main{max-width:1320px;margin:0 auto;padding:6px 20px 24px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+.pane{background:var(--card);border-radius:18px;box-shadow:0 1px 2px rgba(20,32,48,.05),0 6px 24px rgba(20,32,48,.04);display:flex;flex-direction:column}
+@media(min-width:900px){
+  main{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);height:calc(100dvh - 32px);min-height:540px}
+  .pane{overflow:hidden}
+  .pane .scroll{overflow-y:auto;flex:1;overscroll-behavior:contain}
+}
+@media(max-width:899px){main{padding:12px 16px 24px}.pane[hidden-m]{display:none}}
+.next{display:flex;align-items:center;gap:12px;padding:16px 20px 14px}
+.next .bar{width:4px;align-self:stretch;border-radius:2px;background:var(--acc)}
+.next .lbl{font-size:13px;color:var(--sub)}
+.next .tt{font-size:17px;font-weight:600}
+.next .when{margin-left:auto;font-size:15px;color:var(--sub);white-space:nowrap;font-variant-numeric:tabular-nums}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:12px 10px 10px;border-bottom:1px solid var(--sep)}
+.wd{border:0;background:none;display:grid;justify-items:center;gap:3px;padding:4px 0;border-radius:12px;min-height:44px}
+.wd:hover{background:var(--fill)}
+.wd b{font-size:12px;font-weight:500;color:var(--sub)}
+.wd span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:17px;font-weight:500;font-variant-numeric:tabular-nums}
+.wd.today span{color:var(--acc);font-weight:700}
+.wd.sel span{background:var(--acc);color:var(--on-acc);font-weight:600}
+.wd small{font-size:11px;color:var(--faint);height:14px}
+.dayhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:14px 20px 4px}
+.dayhead h2{font-size:20px;font-weight:700;letter-spacing:-.01em}
+.dayhead p{margin:0;color:var(--sub);font-size:14px}
+.allday{display:flex;flex-wrap:wrap;gap:6px;padding:4px 20px 0;margin:0;list-style:none}
+.allday:empty{display:none}
+.allday li{font-size:13px;background:var(--fill);border-radius:6px;padding:3px 8px}
+.tl{position:relative;margin:10px 14px 16px 0}
+.hr{position:absolute;left:58px;right:0;border-top:1px solid var(--sep)}
+.hr span{position:absolute;left:-58px;width:50px;text-align:right;top:-8px;font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
+.lanes{position:absolute;left:62px;right:0;top:0;bottom:0}
+.blk{position:absolute;border-radius:8px;padding:5px 8px 5px 10px;overflow:hidden;background:color-mix(in srgb,var(--c) 13%,var(--card));box-shadow:inset 3px 0 0 var(--c);color:color-mix(in srgb,var(--c) 55%,var(--ink));font-size:13px;line-height:1.25;display:flex;gap:6px}
+.blk .bx{flex:1;min-width:0}
+.blk .bt{font-weight:600;color:color-mix(in srgb,var(--c) 45%,var(--ink));display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blk .bs{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blk.k-hw{--c:var(--acc)}.blk.k-gym{--c:#7a76b2}.blk.k-rob{--c:#4d8b98}.blk.k-sch{--c:#8693a3}.blk.k-lab{--c:#55897f}.blk.k-oth{--c:#8a9aac}
+.blk.fixed{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 10%,var(--card)) 0 6px,color-mix(in srgb,var(--c) 16%,var(--card)) 6px 12px)}
+.blk.past{opacity:.5}
+.blk .chk{width:30px;height:30px;margin:-4px -4px 0 0;flex:none}
+.blk .chk::before{width:18px;height:18px;border-color:var(--acc)}
+.now{position:absolute;left:58px;right:0;border-top:2px solid var(--acc);z-index:3}
+.now::before{content:"";position:absolute;left:-4px;top:-5px;width:8px;height:8px;border-radius:50%;background:var(--acc)}
+.empty{color:var(--sub);text-align:center;padding:28px 18px;font-size:15px;margin:0}
+</style>
+<style>
+.gate{max-width:640px;margin:8px auto 40px;padding:28px 24px;background:var(--card);border-radius:18px;box-shadow:0 1px 2px rgba(20,32,48,.05),0 6px 24px rgba(20,32,48,.04)}
+.gate h2{font-size:clamp(24px,4vw,30px);font-weight:700;letter-spacing:-.02em;margin-bottom:10px}
+.gate p{color:var(--sub);margin:0 0 16px}
+.gate ol{color:var(--sub);margin:0 0 20px;padding-left:20px}.gate li{margin:4px 0}
+.gbtn{display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:0 20px;border-radius:12px;border:1px solid var(--sep);background:var(--card);font-weight:600;font-size:16px}
+.gbtn:hover{background:var(--fill)}
+.gbtn svg{width:20px;height:20px}
+.fine{font-size:13px;color:var(--faint)!important;margin-top:16px!important}
+.gate[hidden],main[hidden]{display:none}
+</style>
+<section class="gate" id="gate" hidden aria-labelledby="gateH">
+  <h2 id="gateH">Your homework, planned around your life.</h2>
+  <p>home base reads your Google Calendar, keeps your to-do list, and fits homework into the free time you actually have. It puts the plan back on your calendar so your phone reminds you.</p>
+  <ol>
+    <li>Practices, classes and anything else on your calendars count as busy.</li>
+    <li>Add Canvas or Schoology to Google Calendar and assignments show up on their own.</li>
+    <li>It can also spot assignments and forms in your email.</li>
+  </ol>
+  <button class="gbtn" id="gBtn"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.8 6C12.3 13.6 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.5 2.9-2.2 5.4-4.7 7.1l7.3 5.7c4.3-4 6.8-9.9 6.8-17.3z"/><path fill="#FBBC05" d="M10.4 28.7A14.4 14.4 0 0 1 9.5 24c0-1.6.3-3.2.9-4.7l-7.8-6A23.9 23.9 0 0 0 0 24c0 3.9.9 7.5 2.6 10.7l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.3-5.7c-2 1.4-4.7 2.3-8.6 2.3-6.4 0-11.7-4.1-13.6-9.8l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg>Continue with Google</button>
+  <p class="fine" id="gateNote">Everything stays in your own Google account: your to-dos are saved in a private app folder in your Google Drive that only home base can see. Google may say it hasn’t verified this app; it’s a small app shared between friends, so tap Continue.</p>
+</section>
+<main>
+<section class="pane" id="paneDay" aria-labelledby="dayTitle">
+  <div class="week" id="week"></div>
+  <div class="scroll" id="dayScroll">
+    <div class="dayhead"><h2 id="dayTitle">Today</h2><p id="dayLoad"></p></div>
+    <ul class="allday" id="allday"></ul>
+    <div class="tl" id="tl"><p class="empty">Loading…</p></div>
+  </div>
+</section>
+
+<style>
+.phead{display:flex;align-items:baseline;justify-content:space-between;padding:18px 20px 8px}
+.phead h2{font-size:20px;font-weight:700;letter-spacing:-.01em}
+.phead span{color:var(--sub);font-size:14px}
+.add{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;margin:0 12px 6px;padding:2px 10px 2px 4px;border-radius:12px;background:var(--fill)}
+.add .plus{width:36px;height:40px;display:grid;place-items:center;color:var(--acc);font-size:22px;font-weight:400}
+.add input#fT{border:0;background:none;font-size:16px;padding:10px 0;width:100%}
+.add input#fT:focus-visible{outline:none}
+.add input#fT::placeholder{color:var(--faint)}
+.addmore{grid-column:1/-1;display:none;flex-wrap:wrap;gap:6px;padding:0 0 10px 40px}
+.add.open .addmore{display:flex}
+.f{min-height:36px;border:1px solid var(--sep);border-radius:8px;background:var(--card);padding:4px 10px;font-size:16px}
+.go{min-height:36px;border:0;border-radius:8px;background:var(--acc);color:var(--on-acc);font-weight:600;padding:0 14px;font-size:15px}
+.sec{display:flex;align-items:baseline;justify-content:space-between;padding:16px 20px 4px}
+.sec h3{font-size:13px;font-weight:600;color:var(--sub)}
+.sec span{font-size:13px;color:var(--faint)}
+.tasks{list-style:none;margin:0;padding:0 8px}
+.task{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;align-items:center;gap:4px;padding:4px 6px 4px 0;border-radius:12px}
+.task:hover{background:var(--fill)}
+.chk{width:40px;height:40px;border:0;background:none;display:grid;place-items:center;padding:0}
+.chk::before{content:"";width:20px;height:20px;border-radius:50%;border:1.5px solid var(--faint);box-sizing:border-box}
+.chk:hover::before{border-color:var(--acc)}
+.chk.on::before{background:var(--acc);border-color:var(--acc);box-shadow:inset 0 0 0 3px var(--card)}
+.tt2{display:block;overflow-wrap:anywhere;font-size:16px}
+.meta{display:block;font-size:13px;color:var(--sub)}
+.task.late .meta{color:var(--warn)}
+.task.isdone .tt2{color:var(--faint);text-decoration:line-through}
+.est{display:flex;align-items:center;font-size:13px;color:var(--faint);border-radius:8px;padding:0 6px 0 0}
+.est input{width:3.2em;border:0;background:none;text-align:right;font-size:16px;padding:6px 2px;color:var(--sub);font-variant-numeric:tabular-nums;border-radius:6px}
+.est input:hover,.est input:focus{background:var(--fill);color:var(--ink)}
+.tbtns{display:flex;gap:2px}
+.mini{min-width:34px;height:34px;border:0;border-radius:8px;background:none;color:var(--faint);font-size:13px;padding:0 8px}
+.mini:hover{background:var(--card);color:var(--ink)}
+.mini.on{color:var(--acc);font-weight:600}
+.mini.yes{color:var(--acc);font-weight:600}
+@media(hover:hover){.task .del{opacity:0}.task:hover .del,.task:focus-within .del{opacity:1}}
+.warn{margin:10px 16px 0;padding:10px 14px;border-radius:12px;background:var(--warn-bg);color:var(--warn);font-size:14px}
+.area{font-size:12px;font-weight:600;color:var(--faint);padding:10px 20px 2px;margin:0}
+.review{margin:4px 12px 0;border-radius:12px;background:var(--acc-bg);color:var(--acc-ink)}
+.review summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;padding:12px 14px;font-weight:600;font-size:15px;min-height:44px;align-items:center}
+.review summary::-webkit-details-marker{display:none}
+.review summary span{font-weight:500;font-size:13px}
+.rv{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 14px;cursor:pointer;font-size:15px}
+.rv:last-child{padding-bottom:6px}
+.rv input{appearance:none;width:20px;height:20px;border-radius:50%;border:1.5px solid currentColor;margin:0;flex:none}
+.rv input:checked{background:currentColor;box-shadow:inset 0 0 0 3px var(--acc-bg)}
+.rv input:checked+span{opacity:.6;text-decoration:line-through}
+details.done>summary{list-style:none;cursor:pointer;padding:16px 20px;color:var(--acc);font-size:14px;font-weight:500}
+details.done>summary::-webkit-details-marker{display:none}
+.mailnote{margin:6px 20px 0;font-size:13px;color:var(--faint)}
+</style>
+<section class="pane" id="paneTodo" aria-labelledby="todoH" hidden-m>
+  <div class="phead"><h2 id="todoH">To-do</h2><span id="openN"></span></div>
+  <form class="add" id="add">
+    <span class="plus" aria-hidden="true">+</span>
+    <input id="fT" placeholder="Add a to-do" aria-label="Add a to-do" autocomplete="off">
+    <div class="addmore">
+      <input class="f" id="fD" type="date" aria-label="Due date">
+      <input class="f" id="fE" type="number" min="5" step="5" inputmode="numeric" placeholder="Minutes" aria-label="Minutes it takes" style="width:7em">
+      <select class="f" id="fA" aria-label="Area"></select>
+      <button class="go">Add</button>
+    </div>
+  </form>
+  <div class="scroll">
+    <details class="review" id="review" hidden></details>
+    <div id="mailBox"></div>
+    <div class="sec"><h3>Due soon</h3><span id="soonN"></span></div>
+    <ul class="tasks" id="soon"></ul>
+    <div id="nofit"></div>
+    <div class="sec"><h3>Later</h3><span>Pin one to fit it into this week</span></div>
+    <div id="later"></div>
+    <details class="done" id="doneBox"><summary>Show done</summary><ul class="tasks" id="done"></ul></details>
+  </div>
+</section>
+</main>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(15,22,32,.3);display:grid;place-items:end center;z-index:10}
+@media(min-width:640px){.modal{place-items:center;padding:24px}}
+.modal[hidden]{display:none}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:0 0 24px}
+@media(min-width:640px){.sheet{border-radius:18px}}
+.shbar{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;padding:8px;background:inherit;z-index:1}
+.shbar h3{font-size:17px;font-weight:600}
+.tb{border:0;background:none;color:var(--acc);font-size:16px;min-height:44px;padding:0 12px}
+.tb.b{font-weight:600}
+.grp{margin:16px 16px 0}
+.grp>p{margin:0 0 6px 14px;font-size:13px;color:var(--sub)}
+.grp>p.foot{margin:6px 14px 0;color:var(--faint)}
+.cells{background:var(--card);border-radius:12px;overflow:hidden}
+.cell{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;padding:6px 14px;position:relative;font-size:15px}
+.cell+.cell{border-top:1px solid var(--sep)}
+.cell select,.cell input:not([type=checkbox]){border:0;background:none;color:var(--sub);font-size:16px;text-align:right;max-width:60%}
+.cell input[type=number]{width:5em}
+.sw{appearance:none;width:46px;height:28px;border-radius:999px;background:var(--sep);position:relative;flex:none;margin:0;transition:background .2s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2);transition:transform .2s}
+.sw:checked{background:var(--acc)}.sw:checked::after{transform:translateX(18px)}
+.sheet textarea{width:100%;border:0;background:var(--card);border-radius:12px;padding:12px 14px;font-size:16px;min-height:100px;resize:vertical}
+.linkbtn{border:0;background:none;color:var(--acc);font-size:15px;min-height:46px;width:100%;text-align:left;padding:0 14px}
+</style>
+<div class="modal" id="setWrap" hidden>
+  <form class="sheet" id="setForm" aria-labelledby="setH">
+    <div class="shbar"><button type="button" class="tb" id="setCancel">Cancel</button><h3 id="setH">Settings</h3><button class="tb b">Done</button></div>
+    <div class="grp"><p>Calendars</p><div class="cells" id="calSet"><div class="cell">Connect Google Calendar first</div></div><p class="foot">“Has assignments” turns a calendar’s events into to-dos with due dates.</p></div>
+    <div class="grp"><p>Homework blocks</p><div class="cells">
+      <label class="cell">Put blocks on <select id="sTarget"></select></label>
+      <label class="cell">Update Google Calendar automatically <input type="checkbox" class="sw" id="sAuto"></label>
+      <label class="cell">Longest block (min) <input type="number" min="30" step="15" id="sMax"></label>
+      <label class="cell">Shortest block (min) <input type="number" min="15" step="15" id="sMin"></label>
+      <label class="cell">Break after practice (min) <input type="number" min="0" step="5" id="sBuf"></label>
+    </div></div>
+    <div class="grp"><p>Your day</p><div class="cells">
+      <label class="cell">School ends <input type="time" id="sSchool"></label>
+      <label class="cell">Days off start at <input type="time" id="sWeekend"></label>
+      <label class="cell">Latest finish <input type="time" id="sCut"></label>
+    </div></div>
+    <div class="grp"><p>School break</p><div class="cells">
+      <label class="cell">From <input type="date" id="sBf"></label>
+      <label class="cell">Through <input type="date" id="sBt"></label>
+    </div><p class="foot">No school, and the weekly things below are skipped.</p></div>
+    <div class="grp"><p>Away</p><div class="cells">
+      <label class="cell">From <input type="date" id="sAf"></label>
+      <label class="cell">Through <input type="date" id="sAt"></label>
+    </div><p class="foot">Repeating practices are skipped while you’re away. One-off events still count.</p></div>
+    <div class="grp"><p>Email</p><div class="cells">
+      <label class="cell">Find to-dos in my email <input type="checkbox" class="sw" id="sMail"></label>
+      <input type="hidden" id="sMine">
+      <label class="cell">Your name <input type="text" id="sName" placeholder="From your Google account" autocomplete="off"></label>
+    </div><p class="foot">Looks through the last week of mail for assignments, tests and forms, and suggests them. Nothing is added until you tap Add.</p></div>
+    <div class="grp"><p>Weekly things not on a calendar</p><textarea id="sFixed" aria-label="Weekly fixed times"></textarea><p class="foot">One per line, like “mon 19:30-21:00 robotics”.</p></div>
+    <div class="grp"><div class="cells"><button type="button" class="linkbtn" id="signOut">Sign out</button></div><p class="foot" id="who"></p></div>
+  </form>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const lis=d=>`${ymd(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}:00`;
+const TZ=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch{return ''}})();
+const dayStart=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x};
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const pDate=s=>{const [y,m,d]=String(s).slice(0,10).split('-').map(Number);return new Date(y,m-1,d)};
+const hm=s=>{const [h,m]=String(s||'0:0').split(':').map(Number);return (h||0)*60+(m||0)};
+const at=(day,min)=>{const x=dayStart(day);x.setMinutes(min);return x};
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const DOW3=['sun','mon','tue','wed','thu','fri','sat'];
+const DL=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const fmtT=d=>{let h=d.getHours(),m=d.getMinutes();const ap=h<12?'AM':'PM';h=h%12||12;return m?`${h}:${pad(m)} ${ap}`:`${h} ${ap}`};
+const dur=m=>{m=Math.round(m);return m>=60?`${Math.floor(m/60)}h${m%60?' '+m%60+'m':''}`:`${m}m`};
+const MIN=6e4,MARK='planned by home base';
+const AREAS=['school','sports','clubs','work','college','life'];
+const REVIEW=['Check this week’s deadlines and any grades that slipped','Look over what’s coming up in each class','Make sure practices and plans are on your calendar','Pick the 3 most important things for the week'];
+const DEF={schoolEnd:'15:00',weekendStart:'10:00',cutoff:'00:00',breakFrom:'',breakTo:'',awayFrom:'',awayTo:'',buffer:30,blockMax:120,blockMin:45,fixed:'',roles:{},target:'',auto:true,mail:true,mailScanAt:0,name:''};
+
+let S={...DEF},fixed=[],tasks=new Map(),tasksFresh=false,cals=[],events=[],assignEvts=[],calsLoaded=false,blocks=[],nofit=[],selDay=ymd(new Date()),syncDoc={blocks:[]},review={},seen=[],seenFresh=false,db=null,mcp=null,sample=null,syncing=false,syncHold=false,mem=false,loading=false,mailNote='',scrolledFor='';
+
+const CLIENT_ID=(window.HB_CONFIG&&window.HB_CONFIG.clientId)||'';
+const SCOPES='openid email profile https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/drive.appdata';
+const CAL='https://www.googleapis.com/calendar/v3',GMAIL='https://gmail.googleapis.com/gmail/v1/users/me',DRIVE='https://www.googleapis.com/drive/v3',UP='https://www.googleapis.com/upload/drive/v3';
+const G={token:null,exp:0},PROFILE={email:'',given:''};
+let tokenClient=null,driveReady=false,fileId=null,saveT=null;
+const lsGet=k=>{try{return localStorage.getItem(k)}catch{return null}},lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}};
+async function gfetch(url,opts={}){
+  if(!G.token||Date.now()>G.exp){G.token=null;needAuth();throw {code:'auth',message:'Sign in again'}}
+  const r=await fetch(url,{...opts,headers:{Authorization:'Bearer '+G.token,...(opts.body&&typeof opts.body==='string'?{'Content-Type':'application/json'}:{}),...(opts.headers||{})}});
+  if(r.status===401){G.token=null;needAuth();throw {code:'auth',message:'Sign in again'}}
+  if(r.status===404||r.status===410)throw {code:'tool_error',message:'Not found'};
+  if(!r.ok)throw {code:r.status>=500?'server_unavailable':'tool_error',message:(await r.text()).slice(0,200)};
+  return r.status===204?null:r.json();
+}
+/* the same calls the Claude version makes, answered by Google's own APIs */
+const shim={async callTool(server,tool,inp={}){
+  if(tool==='list_calendars'){const r=await gfetch(`${CAL}/users/me/calendarList?maxResults=250`);return {payload:{calendars:(r.items||[]).filter(c=>!c.hidden).map(c=>({id:c.id,summary:c.summaryOverride||c.summary||'',primary:!!c.primary}))}}}
+  if(tool==='list_events'){const q=new URLSearchParams({timeMin:new Date(inp.startTime).toISOString(),timeMax:new Date(inp.endTime).toISOString(),singleEvents:'true',orderBy:'startTime',maxResults:String(inp.pageSize||250)});if(inp.pageToken)q.set('pageToken',inp.pageToken);const r=await gfetch(`${CAL}/calendars/${encodeURIComponent(inp.calendarId)}/events?${q}`);return {payload:{events:r.items||[],nextPageToken:r.nextPageToken}}}
+  if(tool==='create_event'){const tz=inp.timeZone||TZ,body={summary:inp.summary,description:inp.description,colorId:inp.colorId,start:{dateTime:inp.startTime,timeZone:tz},end:{dateTime:inp.endTime,timeZone:tz},reminders:{useDefault:false,overrides:inp.overrideReminders||[]}};const r=await gfetch(`${CAL}/calendars/${encodeURIComponent(inp.calendarId)}/events`,{method:'POST',body:JSON.stringify(body)});return {payload:r}}
+  if(tool==='delete_event'){await gfetch(`${CAL}/calendars/${encodeURIComponent(inp.calendarId)}/events/${encodeURIComponent(inp.eventId)}?sendUpdates=none`,{method:'DELETE'});return {payload:{}}}
+  throw {code:'bad_request',message:'Unknown call'};
+}};
+/* saving: this device right away, the person's own Google Drive app folder a moment later */
+const lsKey=()=> 'hb_store_'+(PROFILE.email||lsGet('hb_last')||'me');
+const snapshotStore=()=>({v:1,at:Date.now(),tasks:Object.fromEntries(tasks),settings:S,sync:syncDoc,review,seen});
+function applyStore(d){if(!d)return;tasks=new Map(Object.entries(d.tasks||{}));S={...DEF,...(d.settings||{})};fixed=parseFixed(S.fixed);syncDoc=d.sync||{blocks:[]};review=d.review||{};seen=d.seen||[]}
+const readLocal=()=>{try{return JSON.parse(lsGet(lsKey())||'null')}catch{return null}};
+function persist(){lsSet(lsKey(),JSON.stringify(snapshotStore()));clearTimeout(saveT);saveT=setTimeout(saveDrive,1500)}
+async function saveDrive(){
+  if(!G.token||!driveReady)return;
+  const body=JSON.stringify(snapshotStore());
+  try{
+    if(!fileId){const fd=new FormData();fd.append('metadata',new Blob([JSON.stringify({name:'homebase.json',parents:['appDataFolder']})],{type:'application/json'}));fd.append('file',new Blob([body],{type:'application/json'}));const r=await fetch(`${UP}/files?uploadType=multipart&fields=id`,{method:'POST',headers:{Authorization:'Bearer '+G.token},body:fd});if(!r.ok)throw 0;fileId=(await r.json()).id}
+    else{const r=await fetch(`${UP}/files/${fileId}?uploadType=media`,{method:'PATCH',headers:{Authorization:'Bearer '+G.token,'Content-Type':'application/json'},body});if(!r.ok)throw 0}
+  }catch{setStatus('Saved on this device; couldn’t reach Google Drive just now')}
+}
+async function loadDrive(){
+  const r=await gfetch(`${DRIVE}/files?spaces=appDataFolder&q=${encodeURIComponent("name='homebase.json'")}&fields=files(id,modifiedTime)`);
+  const f=(r.files||[])[0],local=readLocal();
+  if(f){fileId=f.id;const d=await gfetch(`${DRIVE}/files/${f.id}?alt=media`);applyStore(local&&(local.at||0)>(d?.at||0)?local:d)}
+  else if(local)applyStore(local);
+  driveReady=true;tasksFresh=true;seenFresh=true;persist();
+  return !f&&!local;
+}
+/* signing in */
+function needAuth(){mcp=null;if(lsGet('hb_signed')){setStatus('Tap anywhere to reconnect to Google');armTap()}else showGate(true)}
+let armed=false;function armTap(){if(armed||!tokenClient)return;armed=true;document.addEventListener('click',()=>{armed=false;tokenClient.requestAccessToken({prompt:''})},{once:true,capture:true})}
+function showGate(on){$('gate').hidden=!on;document.querySelector('main').hidden=on;$('sync').hidden=on;$('refresh').hidden=on;$('openSet').hidden=on;$('chips').hidden=on;$('tabDay').parentElement.hidden=on}
+async function onToken(r){
+  if(!r||r.error){setStatus(r?.error==='access_denied'?'home base needs those permissions to work.':'Google sign-in didn’t finish. Try again.');return}
+  G.token=r.access_token;G.exp=Date.now()+((+r.expires_in||3600)-60)*1000;lsSet('hb_signed','1');showGate(false);mcp=shim;
+  try{const u=await gfetch('https://openidconnect.googleapis.com/v1/userinfo');PROFILE.email=String(u.email||'').toLowerCase();PROFILE.given=u.given_name||'';lsSet('hb_last',PROFILE.email)}catch{}
+  $('who').textContent=PROFILE.email?'Signed in as '+PROFILE.email:'';
+  setStatus('Loading your plan…');
+  let fresh=false;try{fresh=await loadDrive()}catch(e){applyStore(readLocal());driveReady=true;tasksFresh=true;seenFresh=true}
+  replan();await loadCals(true);
+  if(fresh)setTimeout(()=>$('openSet').click(),400);
+}
+function initAuth(){
+  if(!CLIENT_ID){$('gateNote').textContent='This copy of home base isn’t connected to Google yet: add a client ID to config.js.';$('gBtn').disabled=true;return}
+  tokenClient=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPES,callback:onToken,error_callback:e=>setStatus(e?.type==='popup_closed'?'Sign-in window closed. Tap to try again.':'Google sign-in didn’t open. Allow pop-ups and try again.')});
+  $('gBtn').onclick=()=>tokenClient.requestAccessToken({prompt:'consent'});
+  if(lsGet('hb_signed')){setStatus('Tap anywhere to sync with Google');armTap()}
+}
+const use=()=>Promise.resolve(null);
+const setStatus=t=>{$('status').textContent=t};
+const parseFixed=txt=>String(txt||'').split('\n').map(l=>l.trim().toLowerCase().match(/^(sun|mon|tue|wed|thu|fri|sat)\w*\s+(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})\s*(.*)$/)).filter(Boolean).map(m=>({dow:DOW3.indexOf(m[1]),s:hm(m[2]),e:hm(m[3]),label:m[4]||'busy'}));
+fixed=parseFixed(S.fixed);
+const role=c=>S.roles[c.id]||(String(c.id).endsWith('@import.calendar.google.com')?'assign':'busy');
+const target=()=>S.target||(cals.find(c=>c.primary)||cals.find(c=>role(c)==='busy')||{}).id||'';
+const kindOf=(cal,t)=>{const s=(cal+' '+t).toLowerCase();return /gym/.test(s)?'gym':/robot/.test(s)?'rob':/school|class/.test(s)?'sch':/lab|research/.test(s)?'lab':'oth'};
+const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.codePointAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(36)};
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const inRange=(d,a,b)=>{const k=ymd(d);return !!(a&&b&&k>=a&&k<=b)};
+const isBreak=d=>inRange(d,S.breakFrom,S.breakTo);
+const isAway=d=>inRange(d,S.awayFrom,S.awayTo);
+const offDay=d=>d.getDay()%6===0||isBreak(d);
+const cutoffMin=()=>{const c=hm(S.cutoff);return c<=360?c+1440:c};
+const deadline=(t,t0)=>{if(!t.due)return addDays(t0,7);if(t.dueTime)return new Date(+new Date(t.due)-30*MIN);const d=pDate(t.due);d.setHours(8);return d};
+const dayWord=d=>{const diff=Math.round((dayStart(d)-dayStart(new Date()))/864e5);return diff===0?'today':diff===1?'tomorrow':diff===-1?'yesterday':diff>1&&diff<7?DAYS[d.getDay()]:`${MON[d.getMonth()]} ${d.getDate()}`};
+const dueLabel=t=>{if(!t.due)return '';const d=t.dueTime?new Date(t.due):pDate(t.due);return 'Due '+dayWord(d)+(t.dueTime?' '+fmtT(d):'')};
+const cap=s=>String(s||'').charAt(0).toUpperCase()+String(s||'').slice(1);
+const saveSettings=async()=>persist();
+
+/* ---------- data writes ---------- */
+async function put(id,obj){obj={...obj,id};if(mem||!db){tasks.set(id,obj);persist();replan();return}try{await db.doc('tasks/'+id).set(obj)}catch(e){setStatus('Couldn’t save that change')}}
+async function patch(id,p){const t=tasks.get(id);if(!t)return;if(mem||!db){tasks.set(id,{...t,...p});persist();replan();return}try{await db.doc('tasks/'+id).update(p)}catch(e){setStatus('Couldn’t save that change')}}
+async function drop(id){if(mem||!db){tasks.delete(id);persist();replan();return}try{await db.doc('tasks/'+id).delete()}catch(e){setStatus('Couldn’t remove that')}}
+
+/* ---------- google calendar ---------- */
+function calErr(e){
+  const c=e?.code;
+  if(c==='auth')return;
+  setStatus(c==='needs_reauth'?'Google Calendar needs reconnecting: claude.ai Settings → Connectors':
+    c==='server_not_connected'?'Google Calendar isn’t connected: check claude.ai Settings → Connectors':
+    c==='not_in_manifest'||c==='blocked_by_policy'?'Calendar access is turned off for this app':
+    c==='approval_required'?'Google Calendar needs your OK. Tap refresh to allow it':
+    c==='held_export'&&e.message?e.message:'Couldn’t reach Google Calendar just now');
+  $('chips').innerHTML='<div class="chip main"><small>Calendar</small><b>Not connected yet</b></div>';
+}
+async function listAll(id,s,e,force){
+  let out=[],tok;
+  for(let i=0;i<4;i++){
+    const inp={calendarId:id,startTime:lis(s),endTime:lis(e),pageSize:250};
+    if(TZ)inp.timeZone=TZ;if(tok)inp.pageToken=tok;
+    const r=await mcp.callTool('Google Calendar','list_events',inp,{cache:{staleTime:force?0:300000}});
+    const p=r.payload||{};out=out.concat(p.events||[]);tok=p.nextPageToken;if(!tok)break;
+  }
+  return out;
+}
+const norm=(ev,c)=>{
+  const allDay=!ev.start?.dateTime;
+  const s=allDay?pDate(ev.start?.date||''):new Date(ev.start.dateTime);
+  const e=allDay?pDate(ev.end?.date||ev.start?.date||''):new Date(ev.end?.dateTime||ev.start.dateTime);
+  return {id:ev.id,cal:c.id,calName:c.summary||'',title:ev.summary||'Busy',desc:ev.description||'',link:ev.htmlLink||'',allDay,start:s,end:e,rec:!!ev.recurringEventId};
+};
+async function loadCals(force){
+  if(!mcp){$('chips').innerHTML='<div class="chip main"><small>Calendar</small><b>Not connected</b></div>';return}
+  if(loading)return;loading=true;$('refresh').classList.add('spin');setStatus('Reading your calendars…');
+  try{
+    try{const r=await mcp.callTool('Google Calendar','list_calendars',{},{cache:{staleTime:force?0:3600000}});cals=r.payload?.calendars||[]}
+    catch(e){calErr(e);return}
+    const t0=dayStart(new Date());
+    const res=await Promise.allSettled(cals.filter(c=>role(c)!=='ignore').map(async c=>{
+      const as=role(c)==='assign';
+      return {c,as,evs:await listAll(c.id,as?addDays(t0,-7):t0,as?addDays(t0,40):addDays(t0,15),force)};
+    }));
+    const ev2=[],as2=[];let fails=0,firstErr=null;
+    for(const x of res){
+      if(x.status!=='fulfilled'){fails++;firstErr=firstErr||x.reason;continue}
+      for(const ev of x.value.evs){if(ev.status==='cancelled'||!ev.start)continue;const o=norm(ev,x.value.c);if(x.value.as)as2.push(o);else if(!o.desc.includes(MARK))ev2.push(o)}
+    }
+    if(fails&&fails===res.length&&firstErr){calErr(firstErr);return}
+    events=ev2;assignEvts=as2;calsLoaded=true;
+    setStatus(fails?`Read your calendars, but ${fails} didn’t answer`:'');
+    await importAssignments();replan();
+  }finally{loading=false;$('refresh').classList.remove('spin')}
+  scanMail(force);
+}
+async function importAssignments(){
+  if(!tasksFresh||!calsLoaded)return;
+  const old=addDays(dayStart(new Date()),-3);
+  for(const ev of assignEvts){
+    const id='c'+hash(ev.cal+'|'+ev.id);
+    const due=ev.allDay?ymd(ev.start):ev.start.toISOString();
+    const course=(ev.title.match(/\[([A-Za-z]+\s*\d+)/)||[])[1]||ev.calName.replace(/calendar|\(.*?\)/gi,'').trim()||'school';
+    const title=ev.title.replace(/\s*\[[^\]]*\]\s*$/,'')||ev.title;
+    const ex=tasks.get(id);
+    if(!ex){if(ev.start<old)continue;await put(id,{title,area:course,due,dueTime:!ev.allDay,est:null,done:false,source:'cal',link:ev.link,desc:ev.desc.slice(0,800),created:Date.now()})}
+    else if(ex.source==='cal'&&(ex.due!==due||ex.title!==title))await patch(id,{due,title,dueTime:!ev.allDay});
+  }
+  estimateMissing();
+}
+
+/* ---------- email to-dos (only the person's own inbox) ---------- */
+const MAILQ='newer_than:7d -category:promotions -category:social -in:sent {assignment homework due quiz test exam deadline submit "turn in" project essay worksheet form "sign up" permission reminder}';
+const ENT={'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&#39;':"'"};
+function findDate(text,sent){
+  const base=dayStart(sent),t=text.toLowerCase();let m;
+  if(/\btomorrow\b/.test(t))return ymd(addDays(base,1));
+  if(/\b(tonight|today)\b/.test(t))return ymd(base);
+  if((m=t.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/))&&+m[1]>=1&&+m[1]<=12&&+m[2]>=1&&+m[2]<=31){let y=m[3]?(+m[3]<100?2000+ +m[3]:+m[3]):base.getFullYear(),d=new Date(y,+m[1]-1,+m[2]);if(!m[3]&&d<addDays(base,-30))d=new Date(y+1,+m[1]-1,+m[2]);return ymd(d)}
+  if(m=t.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b/)){const mo=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(m[1]);let d=new Date(base.getFullYear(),mo,+m[2]);if(d<addDays(base,-30))d=new Date(base.getFullYear()+1,mo,+m[2]);return ymd(d)}
+  if(m=t.match(/\b(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/)){const wd=DAYS.map(x=>x.toLowerCase()).indexOf(m[1]);return ymd(addDays(base,((wd-base.getDay())+7)%7||7))}
+  return null;
+}
+function guessTodo(subject,snip,from,sent){
+  const text=(subject+' '+snip).replace(/\s+/g,' ');
+  if(!/\b(due|assignment|homework|hw|quiz|test|exam|deadline|submit|turn in|project|essay|lab report|worksheet|form|sign[- ]?up|permission slip|reminder)\b/i.test(text))return null;
+  if(/\b(receipt|your order|shipped|newsletter|unsubscribe|sale|% off|webinar|promo)\b/i.test(text))return null;
+  const title=subject.replace(/^((re|fwd?|fw)\s*:\s*)+/i,'').replace(/^\[[^\]]*\]\s*/,'').trim().slice(0,100)||'To-do from email';
+  return {title,due:findDate(text,new Date(sent)),dueTime:false,est:null,area:/\.edu\b|k12|schoology|canvas|instructure|teacher|class|school/i.test(from+' '+text)?'school':'life'};
+}
+let scanning=false;
+async function scanMail(force){
+  if(!S.mail||!mcp||scanning||!tasksFresh)return;
+  if(!force&&Date.now()-(S.mailScanAt||0)<3*3600e3)return;
+  scanning=true;
+  try{
+    const r=await gfetch(`${GMAIL}/threads?`+new URLSearchParams({q:MAILQ,maxResults:'20'}));
+    const ths=(r.threads||[]).filter(t=>!seen.includes(t.id)).slice(0,15);let n=0;
+    for(const t of ths){
+      const d=await gfetch(`${GMAIL}/threads/${t.id}?format=metadata&metadataHeaders=Subject&metadataHeaders=From`);
+      const m=(d.messages||[]).slice(-1)[0]||{},h=k=>((m.payload?.headers||[]).find(x=>String(x.name).toLowerCase()===k)?.value||'');
+      const todo=guessTodo(h('subject'),String(m.snippet||'').replace(/&(amp|lt|gt|quot|#39);/g,x=>ENT[x]),h('from'),+m.internalDate||Date.now());
+      if(todo){await put('e'+hash(t.id),{...todo,done:false,source:'mail',suggested:true,link:`https://mail.google.com/mail/u/0/#all/${t.id}`,created:Date.now()});n++}
+    }
+    seen=[...seen,...ths.map(t=>t.id)].slice(-400);S.mailScanAt=Date.now();persist();mailNote='';
+    if(n)setStatus(`Found ${n} possible to-do${n>1?'s':''} in your email`);
+  }catch(e){mailNote=e?.code==='auth'?'':'Couldn’t check your email just now.'}
+  finally{scanning=false;render()}
+}
+
+/* ---------- claude estimates ---------- */
+let estimating=false;
+async function estimateMissing(){
+  if(!sample||estimating)return;
+  const need=[...tasks.values()].filter(t=>!t.done&&!t.suggested&&t.est==null&&(t.due||t.pin)).slice(0,12);
+  if(!need.length)return;
+  estimating=true;
+  try{
+    const list=need.map(t=>({id:t.id,title:t.title,area:t.area||'',details:String(t.desc||'').slice(0,500)}));
+    const v=await sample.json(`You estimate homework and task time for a strong high-school junior (AP classes plus a college math course). For each item, give realistic focused minutes to finish it, rounded to 15. Reply with JSON only: {"estimates":[{"id":"...","minutes":90}]}\n\nItems:\n${JSON.stringify(list)}`);
+    for(const e of (v?.estimates||[])){const m=Math.round(Number(e.minutes));if(tasks.has(e.id)&&m>0&&m<1500)await patch(e.id,{est:m,estBy:'claude'})}
+  }catch(e){if(e?.code==='not_granted')sample=null}
+  estimating=false;
+}
+
+/* ---------- planner ---------- */
+function busyFor(day){
+  const d0=dayStart(day),dEnd=at(d0,cutoffMin()),away=isAway(day),brk=isBreak(day);
+  const out=events.filter(e=>!e.allDay&&e.end>d0&&e.start<dEnd&&!(away&&e.rec)).map(e=>({s:e.start,e:e.end,label:e.title,sub:e.calName,kind:kindOf(e.calName,e.title)}));
+  if(!brk&&!away)for(const f of fixed)if(f.dow===day.getDay()){
+    const s=at(d0,f.s),e=at(d0,f.e);
+    if(!out.some(o=>o.s<e&&o.e>s&&o.kind===kindOf('',f.label)))out.push({s,e,label:cap(f.label),sub:'Every '+DAYS[f.dow],kind:kindOf('',f.label),fixed:true});
+  }
+  return out;
+}
+function replan(){
+  const now=new Date(),t0=dayStart(now),H=14,HEND=+addDays(t0,H);
+  const free=[];
+  for(let i=0;i<H;i++){
+    const day=addDays(t0,i);
+    let s=at(day,hm(offDay(day)?S.weekendStart:S.schoolEnd)),e=at(day,cutoffMin());
+    if(i===0){const n=new Date(Math.ceil(+now/(15*MIN))*15*MIN);if(n>s)s=n}
+    let iv=s<e?[[+s,+e]]:[];
+    for(const b of busyFor(day)){const bs=+b.s,be=+b.e+S.buffer*MIN;iv=iv.flatMap(([a,z])=>be<=a||bs>=z?[[a,z]]:[[a,Math.min(z,bs)],[Math.max(a,be),z]].filter(([x,y])=>y-x>=15*MIN))}
+    free.push(iv);
+  }
+  const open=[...tasks.values()].filter(t=>!t.done&&!t.suggested&&(t.due||t.pin)).map(t=>({...t}));
+  for(const t of open){t.dl=deadline(t,t0);if(t.dl<now)t.dl=addDays(t0,2)}
+  open.sort((a,b)=>a.dl-b.dl);
+  blocks=[];nofit=[];
+  const mx=S.blockMax*MIN,mn=S.blockMin*MIN,gap=10*MIN;
+  for(const t of open){
+    const est=t.est??60;let rem=est*MIN;
+    const lead=Math.min(10,Math.max(2,Math.ceil(est/90)+2));
+    const earliest=Math.max(+t0,+addDays(dayStart(t.dl),-lead));
+    if(earliest>=HEND)continue;
+    const urgent=+t.dl-+now<2*864e5;
+    for(let i=0;i<H&&rem>0;i++){
+      const iv=free[i];let used=false;
+      for(let j=0;j<iv.length&&rem>0;j++){
+        if(used&&!urgent)break;
+        const [a0,z]=iv[j];if(z<=earliest)continue;
+        const a=Math.max(a0,earliest),lim=Math.min(z,+t.dl);if(lim<=a)continue;
+        const len=Math.min(rem,mx,lim-a);if(len<Math.min(mn,rem))continue;
+        blocks.push({id:t.id,title:t.title,area:t.area||'',s:new Date(a),e:new Date(a+len)});
+        rem-=len;used=true;
+        const parts=[[a0,a],[a+len+gap,z]].filter(([x,y])=>y-x>=15*MIN);
+        iv.splice(j,1,...parts);j+=parts.length-1;
+      }
+    }
+    if(rem>0)nofit.push({id:t.id,title:t.title,left:Math.round(rem/MIN)});
+  }
+  blocks.sort((a,b)=>a.s-b.s);
+  render();queueSync();
+}
+
+/* ---------- rendering ---------- */
+function render(){
+  const now=new Date(),t0=dayStart(now);
+  $('today').textContent=`${DAYS[now.getDay()]}, ${MONTHS[now.getMonth()]} ${now.getDate()}`+(isAway(now)?' · Away':isBreak(now)?' · Break':'');
+  const nb=blocks.find(b=>b.e>now&&ymd(b.s)===ymd(now));
+  const nEv=busyFor(now).filter(b=>b.e>now).sort((a,b)=>a.s-b.s)[0];
+  const up=[nb&&{t:nb.title,s:nb.s,e:nb.e},nEv&&{t:nEv.label,s:nEv.s,e:nEv.e}].filter(Boolean).sort((a,b)=>a.s-b.s)[0];
+  const hr=now.getHours(),nm=String(S.name||PROFILE.given||'').trim();
+  $('greet').textContent=(hr<4||hr>=22?'Up late':hr<12?'Good morning':hr<17?'Good afternoon':'Good evening')+(nm?`, ${nm}`:'');
+  if(calsLoaded||tasks.size){
+    const todayHw=blocks.filter(b=>ymd(b.s)===ymd(now)&&b.e>now).reduce((s,b)=>s+(b.e-b.s)/MIN,0);
+    const wkEnd=addDays(t0,7),dueWk=[...tasks.values()].filter(t=>!t.done&&!t.suggested&&t.due&&deadline(t,t0)<wkEnd).length;
+    const chip=(label,val,cls='')=>`<div class="chip${cls}"><small>${esc(label)}</small><b>${esc(val)}</b></div>`;
+    $('chips').innerHTML=chip(up?(up.s<=now?'Now':'Up next · '+fmtT(up.s)):'Rest of today',up?up.t:'Nothing planned',' main')+chip('Homework left today',todayHw?dur(todayHw):'None')+chip('Due this week',dueWk?String(dueWk):'Nothing')+(nofit.length?chip('Doesn’t fit',String(nofit.length)):'');
+  }
+  $('week').innerHTML=Array.from({length:7},(_,i)=>{const d=addDays(t0,i),k=ymd(d);const m=blocks.filter(b=>ymd(b.s)===k).reduce((s,b)=>s+(b.e-b.s)/MIN,0);return `<button class="wd${i===0?' today':''}${k===selDay?' sel':''}" data-day="${k}" aria-pressed="${k===selDay}" aria-label="${DAYS[d.getDay()]} ${d.getDate()}, ${m?dur(m)+' of homework':'no homework'}"><b>${DL[d.getDay()]}</b><span>${d.getDate()}</span><small>${m?dur(m):''}</small></button>`}).join('');
+  renderDay(now);
+  if(document.activeElement?.dataset?.a==='est'){renderSync();return}
+  const all=[...tasks.values()],HEND=addDays(t0,14);
+  const sugg=all.filter(t=>t.suggested&&!t.done);
+  const open=all.filter(t=>!t.done&&!t.suggested);
+  $('openN').textContent=open.length?`${open.length} open`:'';
+  $('mailBox').innerHTML=(sugg.length?`<div class="sec"><h3>From your email</h3><span>${sugg.length}</span></div><ul class="tasks">${sugg.map(rowMail).join('')}</ul>`:'')+(mailNote?`<p class="mailnote">${esc(mailNote)}</p>`:'');
+  const soon=open.filter(t=>t.due&&deadline(t,t0)<HEND).sort((a,b)=>deadline(a,t0)-deadline(b,t0));
+  $('soonN').textContent=soon.length?String(soon.length):'';
+  $('soon').innerHTML=soon.map(row).join('')||`<li class="empty">Nothing due in the next two weeks</li>`;
+  $('nofit').innerHTML=nofit.length?`<div class="warn">Doesn’t fit: ${nofit.map(n=>`${esc(n.title)} (${dur(n.left)} short)`).join(', ')}. Lower a time or unpin something.</div>`:'';
+  const later=open.filter(t=>!soon.includes(t));
+  const groups={};for(const t of later){const a=t.pin?'Pinned this week':cap(t.area||'other');(groups[a]=groups[a]||[]).push(t)}
+  const order=Object.keys(groups).sort((a,b)=>(a.startsWith('Pinned')?-1:b.startsWith('Pinned')?1:a.localeCompare(b)));
+  $('later').innerHTML=order.map(a=>`<p class="area">${esc(a)}</p><ul class="tasks">${groups[a].sort((x,y)=>(x.due||'9').localeCompare(y.due||'9')).map(row).join('')}</ul>`).join('')||`<p class="empty">Nothing waiting</p>`;
+  const done=all.filter(t=>t.done&&Date.now()-(t.doneAt||0)<14*864e5).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
+  $('done').innerHTML=done.map(row).join('')||`<li class="empty">Nothing yet</li>`;
+  $('doneBox').querySelector('summary').textContent=$('doneBox').open?'Hide done':`Show done (${done.length})`;
+  renderReview();renderSync();
+}
+function renderDay(now){
+  const day=pDate(selDay),isToday=selDay===ymd(now),d0=+dayStart(day);
+  $('dayTitle').textContent=isToday?'Today':`${DAYS[day.getDay()]}, ${MON[day.getMonth()]} ${day.getDate()}`;
+  const dayBlocks=blocks.filter(b=>ymd(b.s)===selDay);
+  const hw=dayBlocks.reduce((s,b)=>s+(b.e-b.s)/MIN,0);
+  $('dayLoad').textContent=hw?`${dur(hw)} of homework`:(calsLoaded?'No homework':'');
+  $('allday').innerHTML=events.filter(e=>e.allDay&&e.start<=day&&e.end>day).map(e=>`<li>${esc(e.title)}</li>`).join('');
+  const items=[...busyFor(day).map(b=>({...b,type:'ev'})),...dayBlocks.map(b=>({...b,type:'hw',kind:'hw',label:b.title}))].sort((a,b)=>a.s-b.s||b.e-a.e);
+  const tl=$('tl');
+  if(!items.length&&!isToday){tl.style.height='';tl.innerHTML=`<p class="empty">${calsLoaded?'Nothing planned this day':'Waiting for your calendar…'}</p>`;return}
+  let h0=Math.floor(hm(offDay(day)?S.weekendStart:S.schoolEnd)/60)-1,h1=Math.ceil(cutoffMin()/60);
+  for(const it of items){h0=Math.min(h0,Math.floor((it.s-d0)/36e5));h1=Math.max(h1,Math.ceil((it.e-d0)/36e5))}
+  if(isToday)h0=Math.min(h0,now.getHours());
+  h0=Math.max(0,h0);h1=Math.min(30,h1);
+  const PH=48,PX=PH/60,top=t=>((t-d0)/MIN-h0*60)*PX;
+  let lanes=[],cl=[],cEnd=0;
+  const flush=()=>{for(const x of cl)x.n=lanes.length;cl=[];lanes=[]};
+  for(const it of items){if(cl.length&&+it.s>=cEnd)flush();let l=lanes.findIndex(e=>e<=+it.s);if(l<0){l=lanes.length;lanes.push(0)}lanes[l]=+it.e;it.lane=l;cl.push(it);cEnd=Math.max(cEnd,+it.e)}
+  flush();
+  let html='';
+  for(let h=h0;h<=h1;h++){const hh=h%24,lab=hh===0?'12 AM':hh===12?'Noon':`${hh%12} ${hh<12?'AM':'PM'}`;html+=`<div class="hr" style="top:${(h-h0)*PH}px"><span>${lab}</span></div>`}
+  html+='<div class="lanes">';
+  for(const it of items){
+    const y=top(+it.s),hgt=Math.max(22,(it.e-it.s)/MIN*PX-2),past=it.e<now?' past':'';
+    const t=it.type==='hw'?tasks.get(it.id):null;
+    const sub=[`${fmtT(it.s)} – ${fmtT(it.e)}`,it.type==='hw'?(t?dueLabel(t):''):it.sub].filter(Boolean).join(' · ');
+    html+=`<div class="blk k-${it.kind}${it.fixed?' fixed':''}${past}" style="top:${y}px;height:${hgt}px;left:calc(${it.lane/it.n*100}% + 2px);width:calc(${100/it.n}% - 4px)"><div class="bx"><span class="bt">${esc(it.label)}${hgt<38?` <span style="font-weight:400">${esc(fmtT(it.s))}</span>`:''}</span>${hgt>=38?`<span class="bs">${esc(sub)}</span>`:''}</div>${it.type==='hw'?`<button class="chk" data-a="done" data-id="${esc(it.id)}" aria-label="Mark ${esc(it.label)} done"></button>`:''}</div>`;
+  }
+  html+='</div>';
+  if(isToday){const y=top(+now);if(y>=0&&y<=(h1-h0)*PH)html+=`<div class="now" style="top:${y}px" aria-label="Now"></div>`}
+  tl.style.height=`${(h1-h0)*PH+10}px`;tl.innerHTML=html;
+  const key=selDay+'|'+h0;
+  if(scrolledFor!==key){scrolledFor=key;const sc=$('dayScroll');if(sc.scrollHeight>sc.clientHeight){const first=isToday?+now-36e5:(items[0]?+items[0].s-18e5:d0);sc.scrollTop=Math.max(0,top(first)+(tl.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop)-8)}}
+}
+function row(t){
+  const late=!t.done&&t.due&&deadline(t,dayStart(new Date()))<new Date();
+  const meta=[t.area&&!AREAS.includes(t.area)?t.area:'',late?'Late · '+dueLabel(t):dueLabel(t),t.source==='mail'?'from email':''].filter(Boolean).join(' · ')||(t.pin?'This week':'');
+  return `<li class="task${late?' late':''}${t.done?' isdone':''}" data-id="${esc(t.id)}"><button class="chk${t.done?' on':''}" data-a="done" aria-label="${t.done?'Mark not done':'Mark done'}: ${esc(t.title)}"></button><div><span class="tt2">${esc(t.title)}</span>${meta?`<span class="meta">${esc(meta)}</span>`:''}</div><label class="est"><input type="number" min="5" step="5" inputmode="numeric" value="${t.est??''}" placeholder="60" data-a="est" aria-label="Minutes for ${esc(t.title)}">min</label><div class="tbtns">${!t.due&&!t.done?`<button class="mini${t.pin?' on':''}" data-a="pin" aria-pressed="${!!t.pin}">${t.pin?'Pinned':'Pin'}</button>`:''}<button class="mini del" data-a="del" aria-label="Remove ${esc(t.title)}">✕</button></div></li>`;
+}
+function rowMail(t){
+  const meta=[dueLabel(t),t.est?dur(t.est):''].filter(Boolean).join(' · ');
+  return `<li class="task" data-id="${esc(t.id)}"><span></span><div><span class="tt2">${esc(t.title)}</span><span class="meta">${esc(meta||'No date')}${t.link?` · <a href="${esc(t.link)}" target="_blank" rel="noopener" style="color:inherit">open email</a>`:''}</span></div><span></span><div class="tbtns"><button class="mini yes" data-a="keep">Add</button><button class="mini" data-a="del" aria-label="Dismiss ${esc(t.title)}">✕</button></div></li>`;
+}
+function renderReview(){
+  const now=new Date(),box=$('review');
+  if(now.getDay()!==0){box.hidden=true;return}
+  const k=ymd(now),d=review[k]||[],n=d.filter(Boolean).length;
+  const wasOpen=box.open;box.hidden=false;
+  box.innerHTML=`<summary>Sunday review <span>${n} of ${REVIEW.length}</span></summary>`+REVIEW.map((r,i)=>`<label class="rv"><input type="checkbox" data-rev="${i}"${d[i]?' checked':''}><span>${esc(r)}</span></label>`).join('');
+  box.open=wasOpen;
+}
+
+/* ---------- google calendar sync ---------- */
+const bkey=b=>`${b.id}|${+b.s}|${+b.e}`;
+function syncPlan(){const now=new Date(),end=addDays(dayStart(now),7);const want=new Map(blocks.filter(b=>b.s>now&&b.s<end).map(b=>[bkey(b),b]));const prev=(syncDoc.blocks||[]).filter(p=>new Date(p.start)>now);for(const p of prev)want.delete(p.k);return {add:[...want.values()],del:prev.filter(p=>!blocks.some(b=>bkey(b)===p.k))}}
+function renderSync(){
+  const b=$('sync');
+  if(!mcp||!calsLoaded){b.disabled=true;b.className='syncb quiet';b.textContent='';return}
+  if(syncing){b.disabled=true;b.className='syncb quiet';b.textContent='Updating…';return}
+  const {add,del}=syncPlan(),n=add.length+del.length;
+  b.disabled=!n;b.className=n?'syncb':'syncb quiet';
+  b.textContent=n?(innerWidth<480?`Sync (${n})`:`Update calendar (${n})`):(innerWidth<480?'Synced':'Calendar synced');
+}
+let syncT=null;
+function queueSync(){clearTimeout(syncT);if(!S.auto||syncHold||!calsLoaded||!tasksFresh||!mcp)return;syncT=setTimeout(()=>syncCal(),4000)}
+async function syncCal(){
+  if(syncing||!mcp||!calsLoaded)return;
+  const cal=target();if(!cal){setStatus('Pick a calendar for homework blocks in Settings');return}
+  const {add,del}=syncPlan();if(!add.length&&!del.length){renderSync();return}
+  syncing=true;renderSync();
+  const gone=new Set(del.map(p=>p.k));
+  let kept=(syncDoc.blocks||[]).filter(p=>new Date(p.start)>new Date()&&!gone.has(p.k));
+  try{
+    for(const p of del){if(p.eid){try{await mcp.callTool('Google Calendar','delete_event',{calendarId:p.cal,eventId:p.eid,notificationLevel:'NONE'})}catch(e){if(e?.code!=='tool_error')throw e}}}
+    for(const b of add){
+      const t=tasks.get(b.id);
+      const inp={calendarId:cal,summary:`hw · ${b.title}`,startTime:lis(b.s),endTime:lis(b.e),description:`${t?dueLabel(t)+'\n':''}${MARK}`,colorId:'9',overrideReminders:[{method:'popup',minutes:5}]};
+      if(TZ)inp.timeZone=TZ;
+      const p=(await mcp.callTool('Google Calendar','create_event',inp)).payload||{};
+      kept.push({k:bkey(b),eid:p.id||p.event?.id||p.eventId||'',cal,start:b.s.toISOString(),sum:inp.summary});
+    }
+    if(kept.some(p=>!p.eid)){
+      const now=new Date(),evs=await listAll(cal,dayStart(now),addDays(dayStart(now),8),true);
+      for(const p of kept)if(!p.eid){const m=evs.find(e=>e.summary===p.sum&&e.start?.dateTime&&+new Date(e.start.dateTime)===+new Date(p.start));if(m)p.eid=m.id}
+    }
+    syncHold=false;
+  }catch(e){
+    syncHold=true;
+    setStatus(e?.code==='approval_required'?'Google Calendar needs your OK. Tap “Update calendar”':e?.code==='server_unavailable'||e?.code==='upstream_error'?'Google Calendar didn’t answer. Tap “Update calendar” to try again':'Couldn’t update Google Calendar');
+  }
+  syncDoc={blocks:kept};
+  persist();
+  syncing=false;renderSync();
+}
+
+/* ---------- events ---------- */
+const showPane=which=>{const day=which==='day';$('tabDay').setAttribute('aria-selected',day);$('tabTodo').setAttribute('aria-selected',!day);if(day){$('paneDay').removeAttribute('hidden-m');$('paneTodo').setAttribute('hidden-m','')}else{$('paneTodo').removeAttribute('hidden-m');$('paneDay').setAttribute('hidden-m','')}};
+$('tabDay').onclick=()=>showPane('day');$('tabTodo').onclick=()=>showPane('todo');
+document.addEventListener('click',e=>{
+  const w=e.target.closest('[data-day]');if(w){selDay=w.dataset.day;scrolledFor='';render();return}
+  const a=e.target.closest('button[data-a]');if(!a)return;
+  const id=a.dataset.id||a.closest('[data-id]')?.dataset.id,t=tasks.get(id);if(!t)return;
+  if(a.dataset.a==='done')patch(id,{done:!t.done,doneAt:t.done?null:Date.now()});
+  else if(a.dataset.a==='pin')patch(id,{pin:!t.pin});
+  else if(a.dataset.a==='keep'){patch(id,{suggested:false});if(t.est==null)setTimeout(estimateMissing,1000)}
+  else if(a.dataset.a==='del'){if(t.source==='cal')patch(id,{done:true,doneAt:Date.now()});else drop(id)}
+});
+document.addEventListener('change',e=>{
+  const el=e.target;
+  if(el.dataset.a==='est'){const id=el.closest('[data-id]')?.dataset.id,v=Math.round(Number(el.value));if(id&&v>0)patch(id,{est:v,estBy:'you'})}
+  if(el.dataset.rev!=null){const k=ymd(new Date()),d=[...(review[k]||[])];d[+el.dataset.rev]=el.checked;review[k]=d;persist();renderReview()}
+});
+$('doneBox').addEventListener('toggle',()=>render());
+$('fA').innerHTML=AREAS.map(a=>`<option value="${a}">${cap(a)}</option>`).join('');
+$('fT').addEventListener('focus',()=>$('add').classList.add('open'));
+$('add').addEventListener('submit',e=>{
+  e.preventDefault();const title=$('fT').value.trim();if(!title){$('fT').focus();return}
+  const est=Math.round(Number($('fE').value))||null,due=$('fD').value||null;
+  put('m'+newId(),{title,area:$('fA').value,due,dueTime:false,est,done:false,source:'manual',created:Date.now()});
+  $('fT').value='';$('fD').value='';$('fE').value='';$('fT').focus();
+  if(!est)setTimeout(estimateMissing,1500);
+});
+$('refresh').onclick=()=>{syncHold=false;loadCals(true)};
+$('sync').onclick=()=>{syncHold=false;syncCal()};
+$('openSet').onclick=()=>{
+  $('calSet').innerHTML=cals.length?cals.map(c=>`<label class="cell">${esc(c.summary)}<select data-cal="${esc(c.id)}"><option value="busy">Blocks my time</option><option value="assign">Has assignments</option><option value="ignore">Ignore</option></select></label>`).join(''):'<div class="cell">Connect Google Calendar first</div>';
+  $('calSet').querySelectorAll('select').forEach(s=>s.value=role({id:s.dataset.cal}));
+  $('sTarget').innerHTML=cals.filter(c=>role(c)!=='assign').map(c=>`<option value="${esc(c.id)}">${esc(c.summary)}</option>`).join('')||'<option value="">None yet</option>';
+  $('sTarget').value=target();
+  $('sAuto').checked=!!S.auto;$('sMail').checked=!!S.mail;$('sMine').value='';$('sName').value=S.name||'';$('sSchool').value=S.schoolEnd;$('sWeekend').value=S.weekendStart;$('sCut').value=S.cutoff;$('sBuf').value=S.buffer;$('sMax').value=S.blockMax;$('sMin').value=S.blockMin;$('sBf').value=S.breakFrom;$('sBt').value=S.breakTo;$('sAf').value=S.awayFrom||'';$('sAt').value=S.awayTo||'';$('sFixed').value=S.fixed;
+  $('setWrap').hidden=false;$('setCancel').focus();
+};
+const closeSet=()=>{$('setWrap').hidden=true;$('openSet').focus()};
+$('setCancel').onclick=closeSet;
+$('setWrap').addEventListener('click',e=>{if(e.target===$('setWrap'))closeSet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('setWrap').hidden)closeSet()});
+$('setForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const roles={...S.roles};$('calSet').querySelectorAll('select').forEach(s=>roles[s.dataset.cal]=s.value);
+  const num=(id,d)=>{const v=Math.round(Number($(id).value));return $(id).value!==''&&v>=0?v:d};
+  const mineChanged=$('sMail').checked!==S.mail;
+  const next={...S,roles,target:$('sTarget').value,auto:$('sAuto').checked,mail:$('sMail').checked,name:$('sName').value.trim(),schoolEnd:$('sSchool').value||DEF.schoolEnd,weekendStart:$('sWeekend').value||DEF.weekendStart,cutoff:$('sCut').value||DEF.cutoff,buffer:num('sBuf',30),blockMax:Math.max(30,num('sMax',120)),blockMin:Math.max(15,num('sMin',45)),breakFrom:$('sBf').value,breakTo:$('sBt').value,awayFrom:$('sAf').value,awayTo:$('sAt').value,fixed:$('sFixed').value};
+  const rolesChanged=JSON.stringify(roles)!==JSON.stringify(S.roles);
+  S=next;fixed=parseFixed(S.fixed);closeSet();await saveSettings();
+  if(rolesChanged)loadCals(true);else{replan();if(mineChanged)scanMail(true)}
+});
+setInterval(render,60000);
+
+
+/* ---------- the wallpaper: fans of long feather strokes, like the desktop background ---------- */
+function drawWall(){
+  const svg=$('wall');if(!svg)return;
+  const W=Math.ceil(svg.clientWidth||1200),H=Math.ceil(svg.clientHeight||260);
+  let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  let out='';
+  for(let row=0,y0=-30;y0<H+40;row++,y0+=50+rnd()*14){
+    // the tops of each row of petals follow a line of soft hills
+    const hills=[];for(let x=-120;x<W+240;x+=150+rnd()*110)hills.push({x,a:18+rnd()*34,w:90+rnd()*60});
+    const top=x=>{let v=0,sl=0;for(const h of hills){const d=(x-h.x)/h.w;if(Math.abs(d)<1.6){const g=Math.exp(-d*d*1.6);v+=h.a*g;sl+=-h.a*g*3.2*d/h.w}}return [y0-v,sl]};
+    let p='';
+    for(let x=-20+(row%2)*9;x<W+20;x+=17+rnd()*4){
+      const [ty,sl]=top(x),lean=Math.max(-.32,Math.min(.32,-sl*1.1))+(rnd()-.5)*.06,len=150+rnd()*40;
+      const x1=x+Math.sin(lean)*len,y1=ty+Math.cos(lean)*len,mx=(x+x1)/2+(rnd()-.5)*6,my=(ty+y1)/2;
+      p+=`M${x.toFixed(1)} ${ty.toFixed(1)}Q${mx.toFixed(1)} ${my.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+    }
+    out+=`<path d="${p}" stroke="var(--hb)" stroke-width="21"/><path d="${p}" stroke="var(--hs)" stroke-width="14"/>`;
+  }
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  svg.innerHTML=`<g fill="none" stroke-linecap="round">${out}</g>`;
+}
+drawWall();
+let wallT=null;addEventListener('resize',()=>{clearTimeout(wallT);wallT=setTimeout(drawWall,200)});
+
+/* ---------- boot ---------- */
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({selDay,f:{t:$('fT').value,d:$('fD').value,e:$('fE').value,a:$('fA').value}}));
+const start=d=>{
+  if(d?.selDay&&d.selDay>=ymd(new Date()))selDay=d.selDay;
+  if(d?.f){$('fT').value=d.f.t||'';$('fD').value=d.f.d||'';$('fE').value=d.f.e||'';if(d.f.a)$('fA').value=d.f.a;if(d.f.t)$('add').classList.add('open')}
+  render();
+  mem=true;db=null;mcp=null;sample=null;
+  const cached=readLocal();if(cached){applyStore(cached);render()}
+  if(!lsGet('hb_signed'))showGate(true);
+  $('signOut').onclick=()=>{try{if(G.token)google.accounts.oauth2.revoke(G.token,()=>{})}catch{}G.token=null;mcp=null;lsSet('hb_signed',null);$('setWrap').hidden=true;showGate(true);setStatus('Signed out. Your plan is still saved in your Google account.')};
+  let tries=0;const wait=setInterval(()=>{if(window.google?.accounts?.oauth2){clearInterval(wait);initAuth()}else if(++tries>40){clearInterval(wait);$('gateNote').textContent='Couldn’t load Google sign-in. Check your connection and reload.'}},250);
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+};
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body>
+</html>
