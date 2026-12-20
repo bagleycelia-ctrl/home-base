@@ -780,7 +780,7 @@ function drawWall(){
   svg.innerHTML=`<g fill="none" stroke-linecap="round">${out}</g>`;
 }
 drawWall();
-let wallT=null;addEventListener('resize',()=>{clearTimeout(wallT);wallT=setTimeout(drawWall,200)});
+let wallT=null,wallW=0;const wallRO=new ResizeObserver(()=>{const w=$('wall')?.clientWidth||0;if(Math.abs(w-wallW)<2)return;wallW=w;clearTimeout(wallT);wallT=setTimeout(drawWall,120)});if($('wall'))wallRO.observe($('wall'));
 
 /* ---------- boot ---------- */
 const hot=window.claude?.hot;
