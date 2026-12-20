@@ -12,7 +12,6 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<script src="https://accounts.google.com/gsi/client" async></script>
 <meta name="description" content="A personal planner that pulls assignments from Google Calendar feeds and to-dos from email, keeps a to-do list, and automatically fits homework blocks into free time around practices and school, then writes them back to Google Calendar. A calendar-style day view beside a checklist, in white and soft blue-grey. Like a time-blocking app, study planner, or Calendar and Reminders in one.">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#eef2f6,#0e1217);--card:light-dark(#ffffff,#161b22);--ink:light-dark(#17202b,#e8edf3);--sub:light-dark(#5a6777,#97a3b2);--faint:light-dark(#8995a4,#6b7787);--sep:light-dark(#e2e8ef,#252d38);--fill:light-dark(#f0f3f7,#1d242d);--acc:light-dark(#3d6290,#8fb1d8);--acc-bg:light-dark(#e3ebf5,#1b2939);--acc-ink:light-dark(#284a73,#c6d8ee);--on-acc:light-dark(#ffffff,#0e1217);--warn:light-dark(#9a5b14,#e0a861);--warn-bg:light-dark(#fbf3e6,#2a2116)}
@@ -64,6 +63,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
   <div class="hero-in">
     <div class="bar">
       <span class="brand">home base</span>
+      <button class="syncb" id="reconnect" hidden>Reconnect Google</button>
       <button class="syncb quiet" id="sync" disabled></button>
       <button class="ib" id="refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button>
       <button class="ib" id="openSet" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
@@ -318,7 +318,8 @@ const CLIENT_ID=(window.HB_CONFIG&&window.HB_CONFIG.clientId)||'';
 const SCOPES='openid email profile https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/drive.appdata';
 const CAL='https://www.googleapis.com/calendar/v3',GMAIL='https://gmail.googleapis.com/gmail/v1/users/me',DRIVE='https://www.googleapis.com/drive/v3',UP='https://www.googleapis.com/upload/drive/v3';
 const G={token:null,exp:0},PROFILE={email:'',given:''};
-let tokenClient=null,driveReady=false,fileId=null,saveT=null;
+let driveReady=false,fileId=null,saveT=null;
+const REDIRECT=location.origin+location.pathname;
 const lsGet=k=>{try{return localStorage.getItem(k)}catch{return null}},lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}};
 async function gfetch(url,opts={}){
   if(!G.token||Date.now()>G.exp){G.token=null;needAuth();throw {code:'auth',message:'Sign in again'}}
@@ -358,13 +359,20 @@ async function loadDrive(){
   driveReady=true;tasksFresh=true;seenFresh=true;persist();
   return !f&&!local;
 }
-/* signing in */
-function needAuth(){mcp=null;if(lsGet('hb_signed')){setStatus('Tap anywhere to reconnect to Google');armTap()}else showGate(true)}
-let armed=false;function armTap(){if(armed||!tokenClient)return;armed=true;document.addEventListener('click',()=>{armed=false;tokenClient.requestAccessToken({prompt:''})},{once:true,capture:true})}
-function showGate(on){$('gate').hidden=!on;document.querySelector('main').hidden=on;$('sync').hidden=on;$('refresh').hidden=on;$('openSet').hidden=on;$('chips').hidden=on;$('tabDay').parentElement.hidden=on}
+/* signing in: a full-page trip to Google and back (works in iPhone home-screen apps, where pop-ups don't) */
+function authRedirect(prompt){
+  if(!CLIENT_ID)return;
+  const st=Math.random().toString(36).slice(2);try{sessionStorage.setItem('hb_state',st)}catch{}
+  const q=new URLSearchParams({client_id:CLIENT_ID,redirect_uri:REDIRECT,response_type:'token',scope:SCOPES,include_granted_scopes:'true',state:st});
+  if(prompt)q.set('prompt',prompt);
+  const hint=PROFILE.email||lsGet('hb_last');if(hint)q.set('login_hint',hint);
+  location.assign('https://accounts.google.com/o/oauth2/v2/auth?'+q);
+}
+function needAuth(){mcp=null;if(lsGet('hb_signed')){setStatus('');$('reconnect').hidden=false}else showGate(true)}
+function showGate(on){$('gate').hidden=!on;document.querySelector('main').hidden=on;$('sync').hidden=on;$('refresh').hidden=on;$('openSet').hidden=on;$('chips').hidden=on;$('tabDay').parentElement.hidden=on;if(on)$('reconnect').hidden=true}
 async function onToken(r){
   if(!r||r.error){setStatus(r?.error==='access_denied'?'home base needs those permissions to work.':'Google sign-in didn’t finish. Try again.');return}
-  G.token=r.access_token;G.exp=Date.now()+((+r.expires_in||3600)-60)*1000;lsSet('hb_signed','1');showGate(false);mcp=shim;
+  G.token=r.access_token;G.exp=Date.now()+((+r.expires_in||3600)-60)*1000;lsSet('hb_signed','1');showGate(false);$('reconnect').hidden=true;mcp=shim;
   try{const u=await gfetch('https://openidconnect.googleapis.com/v1/userinfo');PROFILE.email=String(u.email||'').toLowerCase();PROFILE.given=u.given_name||'';lsSet('hb_last',PROFILE.email)}catch{}
   $('who').textContent=PROFILE.email?'Signed in as '+PROFILE.email:'';
   setStatus('Loading your plan…');
@@ -374,9 +382,16 @@ async function onToken(r){
 }
 function initAuth(){
   if(!CLIENT_ID){$('gateNote').textContent='This copy of home base isn’t connected to Google yet: add a client ID to config.js.';$('gBtn').disabled=true;return}
-  tokenClient=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPES,callback:onToken,error_callback:e=>setStatus(e?.type==='popup_closed'?'Sign-in window closed. Tap to try again.':'Google sign-in didn’t open. Allow pop-ups and try again.')});
-  $('gBtn').onclick=()=>tokenClient.requestAccessToken({prompt:'consent'});
-  if(lsGet('hb_signed')){setStatus('Tap anywhere to sync with Google');armTap()}
+  $('gBtn').onclick=()=>authRedirect('select_account');
+  $('reconnect').onclick=()=>authRedirect('');
+  const h=new URLSearchParams(location.hash.slice(1));let st=null;try{st=sessionStorage.getItem('hb_state')}catch{}
+  if(h.get('access_token')||h.get('error'))history.replaceState(null,'',REDIRECT);
+  if(h.get('access_token')&&h.get('state')&&h.get('state')===st){onToken({access_token:h.get('access_token'),expires_in:h.get('expires_in')});return}
+  if(h.get('error')){if(lsGet('hb_signed')){$('reconnect').hidden=false}else setStatus(h.get('error')==='access_denied'?'home base needs those permissions to work.':'Google sign-in didn’t finish. Try again.');return}
+  // signed in before: slip back through Google quietly, once per visit
+  let tried=null;try{tried=sessionStorage.getItem('hb_silent')}catch{}
+  if(lsGet('hb_signed')&&!tried){try{sessionStorage.setItem('hb_silent','1')}catch{}authRedirect('none');return}
+  if(lsGet('hb_signed'))$('reconnect').hidden=false;
 }
 const use=()=>Promise.resolve(null);
 const setStatus=t=>{$('status').textContent=t};
@@ -792,8 +807,8 @@ const start=d=>{
   mem=true;db=null;mcp=null;sample=null;
   const cached=readLocal();if(cached){applyStore(cached);render()}
   if(!lsGet('hb_signed'))showGate(true);
-  $('signOut').onclick=()=>{try{if(G.token)google.accounts.oauth2.revoke(G.token,()=>{})}catch{}G.token=null;mcp=null;lsSet('hb_signed',null);$('setWrap').hidden=true;showGate(true);setStatus('Signed out. Your plan is still saved in your Google account.')};
-  let tries=0;const wait=setInterval(()=>{if(window.google?.accounts?.oauth2){clearInterval(wait);initAuth()}else if(++tries>40){clearInterval(wait);$('gateNote').textContent='Couldn’t load Google sign-in. Check your connection and reload.'}},250);
+  $('signOut').onclick=()=>{try{if(G.token)fetch('https://oauth2.googleapis.com/revoke?token='+encodeURIComponent(G.token),{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(()=>{})}catch{}G.token=null;mcp=null;lsSet('hb_signed',null);$('setWrap').hidden=true;showGate(true);setStatus('Signed out. Your plan is still saved in your Google account.')};
+  initAuth();
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 };
 hot?.ready?hot.ready(start):start(hot?.data??{});
